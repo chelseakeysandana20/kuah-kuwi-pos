@@ -138,18 +138,21 @@ class OwnerController extends Controller
 
     public function exportLaporan(Request $request)
     {
+        $dbTz = config('app.timezone', 'UTC');
+        $wibTz = 'Asia/Jakarta';
+
         $period = $request->get('period', 'hari_ini');
-        $now = Carbon::now();
+        $now = Carbon::now($wibTz);
 
         if ($period === 'minggu_ini') {
-            $startDate = $now->copy()->startOfWeek();
-            $endDate   = $now->copy()->endOfWeek();
+            $startDate = $now->copy()->startOfWeek()->timezone($dbTz);
+            $endDate   = $now->copy()->endOfWeek()->timezone($dbTz);
         } elseif ($period === 'bulan_ini') {
-            $startDate = $now->copy()->startOfMonth();
-            $endDate   = $now->copy()->endOfMonth();
+            $startDate = $now->copy()->startOfMonth()->timezone($dbTz);
+            $endDate   = $now->copy()->endOfMonth()->timezone($dbTz);
         } else {
-            $startDate = $now->copy()->startOfDay();
-            $endDate   = $now->copy()->endOfDay();
+            $startDate = $now->copy()->startOfDay()->timezone($dbTz);
+            $endDate   = $now->copy()->endOfDay()->timezone($dbTz);
         }
 
         $amountCol = Schema::hasColumn('transactions', 'total_amount') ? 'total_amount'
@@ -161,7 +164,7 @@ class OwnerController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        $filename = "laporan-kuahkuwi-{$period}-" . date('Ymd_His') . ".csv";
+        $filename = "laporan-kuahkuwi-{$period}-" . $now->format('Ymd_His') . ".csv";
 
         $headers = [
             "Content-type"        => "text/csv",
@@ -171,15 +174,18 @@ class OwnerController extends Controller
             "Expires"             => "0"
         ];
 
-        $callback = function () use ($orders, $amountCol) {
+        $callback = function () use ($orders, $amountCol, $dbTz, $wibTz) {
             $file = fopen('php://output', 'w');
             fputcsv($file, ['ID Nota', 'Waktu Transaksi', 'Meja / Tipe', 'Metode Pembayaran', 'Total (Rp)']);
 
             foreach ($orders as $order) {
+                $waktuWib = Carbon::parse($order->created_at, $dbTz)->timezone($wibTz)->format('Y-m-d H:i:s');
+                $tipePesanan = !empty($order->table_number) ? $order->table_number : 'Takeaway';
+
                 fputcsv($file, [
                     '#' . $order->id,
-                    $order->created_at,
-                    !empty($order->table_number) ? 'Meja ' . $order->table_number : 'Bawa Pulang',
+                    $waktuWib,
+                    $tipePesanan,
                     strtoupper($order->payment_method ?? '-'),
                     $order->{$amountCol} ?? 0,
                 ]);

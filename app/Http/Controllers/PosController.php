@@ -83,8 +83,8 @@ class PosController extends Controller
                 'total_amount' => $totalAmount,
                 'note' => $request->note,
                 'table_number' => $request->table_number, // Simpan nomor meja
-                'status' => $statusTransaksi, // Simpan status transaksi
-                // 'payment_method' => $request->payment_method, // Uncomment jika kolom ini sudah ada di database
+                'status'         => $statusTransaksi,
+                'payment_method' => $statusTransaksi === 'paid' ? ($request->payment_method ?? 'CASH') : null,
             ]);
 
             // 2. Simpan ke tabel transaction_details
@@ -136,12 +136,15 @@ class PosController extends Controller
         return view('kasir.openticket', compact('openTickets'));
     }
 
-    public function completeTicket($id)
+    public function completeTicket(Request $request, $id)
     {
         try {
             $transaction = Transaction::findOrFail($id);
-            // Ubah status menjadi 'paid' atau 'completed' agar hilang dari open ticket tapi tetap masuk riwayat
-            $transaction->update(['status' => 'paid']);
+            // Ubah status menjadi 'paid' dan simpan metode pembayaran yang dipilih kasir
+            $transaction->update([
+                'status'         => 'paid',
+                'payment_method' => $request->payment_method ?? $transaction->payment_method ?? 'CASH',
+            ]);
 
             return response()->json([
                 'success' => true,
