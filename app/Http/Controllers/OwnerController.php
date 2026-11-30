@@ -11,24 +11,27 @@ class OwnerController extends Controller
 {
     public function dashboard(Request $request)
     {
+        $dbTz = config('app.timezone', 'UTC');
+        $wibTz = 'Asia/Jakarta';
+
         $period = $request->get('period', 'hari_ini');
-        $now = Carbon::now();
+        $now = Carbon::now($wibTz);
 
         if ($period === 'minggu_ini') {
-            $startDate = $now->copy()->startOfWeek();
-            $endDate   = $now->copy()->endOfWeek();
-            $prevStart = $now->copy()->subWeek()->startOfWeek();
-            $prevEnd   = $now->copy()->subWeek()->endOfWeek();
+            $startDate = $now->copy()->startOfWeek()->timezone($dbTz);
+            $endDate   = $now->copy()->endOfWeek()->timezone($dbTz);
+            $prevStart = $now->copy()->subWeek()->startOfWeek()->timezone($dbTz);
+            $prevEnd   = $now->copy()->subWeek()->endOfWeek()->timezone($dbTz);
         } elseif ($period === 'bulan_ini') {
-            $startDate = $now->copy()->startOfMonth();
-            $endDate   = $now->copy()->endOfMonth();
-            $prevStart = $now->copy()->subMonth()->startOfMonth();
-            $prevEnd   = $now->copy()->subMonth()->endOfMonth();
+            $startDate = $now->copy()->startOfMonth()->timezone($dbTz);
+            $endDate   = $now->copy()->endOfMonth()->timezone($dbTz);
+            $prevStart = $now->copy()->subMonth()->startOfMonth()->timezone($dbTz);
+            $prevEnd   = $now->copy()->subMonth()->endOfMonth()->timezone($dbTz);
         } else {
-            $startDate = $now->copy()->startOfDay();
-            $endDate   = $now->copy()->endOfDay();
-            $prevStart = $now->copy()->subDay()->startOfDay();
-            $prevEnd   = $now->copy()->subDay()->endOfDay();
+            $startDate = $now->copy()->startOfDay()->timezone($dbTz);
+            $endDate   = $now->copy()->endOfDay()->timezone($dbTz);
+            $prevStart = $now->copy()->subDay()->startOfDay()->timezone($dbTz);
+            $prevEnd   = $now->copy()->subDay()->endOfDay()->timezone($dbTz);
         }
 
         // Deteksi otomatis nama kolom nominal di tabel transactions
@@ -77,23 +80,36 @@ class OwnerController extends Controller
 
         $bestSeller = $topItems->first();
 
-        // 5. Grafik Arus Penjualan & Pendapatan Per Jam (11.00 - 23.00)
-        $hours = range(11, 23);
+        // 5. Grafik Arus Penjualan & Pendapatan Per Jam (WIB)
+        $ordersForChart = (clone $ordersQuery)->get()->map(function ($order) use ($dbTz, $wibTz) {
+            $order->wib_hour = Carbon::parse($order->created_at, $dbTz)->timezone($wibTz)->hour;
+            return $order;
+        });
+
+        // Rentang jam standar 11.00 - 23.00 WIB, otomatis melebar jika ada transaksi di luar jam tersebut
+        $minHour = $ordersForChart->isNotEmpty() ? min(11, $ordersForChart->min('wib_hour')) : 11;
+        $maxHour = $ordersForChart->isNotEmpty() ? max(23, $ordersForChart->max('wib_hour')) : 23;
+        $hours = range($minHour, $maxHour);
+
         $hourLabels = [];
         $dineInData = [];
         $takeAwayData = [];
 
-        $ordersForChart = (clone $ordersQuery)->get();
+        $isTakeAway = function ($order) {
+            $tipe = strtolower(trim((string) ($order->table_number ?? '')));
+            return $tipe === ''
+                || str_contains($tipe, 'takeaway')
+                || str_contains($tipe, 'take away')
+                || str_contains($tipe, 'bawa pulang');
+        };
 
         foreach ($hours as $h) {
             $hourLabels[] = $h === 12 ? '12.00 (Makan Siang)' : sprintf('%02d.00', $h);
 
-            $hourlyOrders = $ordersForChart->filter(function ($order) use ($h) {
-                return Carbon::parse($order->created_at)->hour === $h;
-            });
+            $hourlyOrders = $ordersForChart->filter(fn($order) => $order->wib_hour === $h);
 
-            $dineInSum   = $hourlyOrders->filter(fn($o) => !empty($o->table_number))->sum($amountCol);
-            $takeAwaySum = $hourlyOrders->filter(fn($o) => empty($o->table_number))->sum($amountCol);
+            $dineInSum   = $hourlyOrders->reject($isTakeAway)->sum($amountCol);
+            $takeAwaySum = $hourlyOrders->filter($isTakeAway)->sum($amountCol);
 
             $dineInData[]   = (int) $dineInSum;
             $takeAwayData[] = (int) $takeAwaySum;
