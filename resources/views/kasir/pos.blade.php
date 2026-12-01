@@ -562,18 +562,64 @@
         }
 
         let selectedPaymentMethod = 'CASH';
+        let currentModalTotal = 0;
+
+        function getFullOrderIdentity() {
+            const typeEl  = document.getElementById('table_number');
+            const labelEl = document.getElementById('table_label');
+            const typeVal  = typeEl ? typeEl.value.trim() : '';
+            const labelVal = labelEl ? labelEl.value.trim() : '';
+
+            if (!typeVal) return '';
+            return labelVal ? `${typeVal} - ${labelVal}` : typeVal;
+        }
 
         function selectPayment(method) {
             selectedPaymentMethod = method;
             const btnCash = document.getElementById('btn-cash');
             const btnQris = document.getElementById('btn-qris');
+            const cashBox = document.getElementById('cash-calculator-box');
 
             if (method === 'CASH') {
                 btnCash.className = "w-1/2 bg-[#D21F2B] text-white font-bold py-2.5 rounded-xl border-2 border-[#D21F2B] transition shadow-sm text-sm";
                 btnQris.className = "w-1/2 bg-white text-gray-700 font-bold py-2.5 rounded-xl border-2 border-gray-200 hover:border-[#D21F2B] hover:text-[#D21F2B] transition shadow-sm text-sm";
+                if (cashBox) cashBox.classList.remove('hidden');
+                calculateChange();
             } else {
                 btnQris.className = "w-1/2 bg-[#D21F2B] text-white font-bold py-2.5 rounded-xl border-2 border-[#D21F2B] transition shadow-sm text-sm";
                 btnCash.className = "w-1/2 bg-white text-gray-700 font-bold py-2.5 rounded-xl border-2 border-gray-200 hover:border-[#D21F2B] hover:text-[#D21F2B] transition shadow-sm text-sm";
+                if (cashBox) cashBox.classList.add('hidden');
+            }
+        }
+
+        function setQuickCash(value) {
+            const input = document.getElementById('cash-received');
+            if (!input) return;
+            input.value = (value === 'exact') ? currentModalTotal : value;
+            calculateChange();
+        }
+
+        function calculateChange() {
+            const input   = document.getElementById('cash-received');
+            const display = document.getElementById('cash-change-display');
+            if (!input || !display) return;
+
+            const raw = input.value.trim();
+            if (raw === '') {
+                display.textContent = 'Rp 0 (Uang Pas)';
+                display.className = 'text-sm font-extrabold text-gray-500';
+                return;
+            }
+
+            const paid = Number(raw) || 0;
+            const diff = paid - currentModalTotal;
+
+            if (diff < 0) {
+                display.textContent = `Kurang Rp ${Math.abs(diff).toLocaleString('id-ID')}`;
+                display.className = 'text-sm font-extrabold text-[#D21F2B]';
+            } else {
+                display.textContent = `Rp ${diff.toLocaleString('id-ID')}`;
+                display.className = 'text-sm font-extrabold text-[#1E7E34]';
             }
         }
 
@@ -584,9 +630,9 @@
             }
 
             let tableElement = document.getElementById('table_number');
-            let tableNumber = tableElement ? tableElement.value : '';
+            let fullIdentity = getFullOrderIdentity();
 
-            if (!tableNumber) {
+            if (!fullIdentity) {
                 showCustomToast('Silakan pilih Tipe Pesanan/Meja terlebih dahulu di panel detail pesanan!');
                 if (tableElement) tableElement.focus();
                 return;
@@ -603,7 +649,7 @@
                 body: JSON.stringify({ 
                     items: cart, 
                     note: noteInput,
-                    table_number: tableNumber,
+                    table_number: fullIdentity,
                     status: 'saved',
                     payment_method: null 
                 })
@@ -611,6 +657,7 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
+                    clearCartStorage();
                     document.getElementById('success-modal').classList.remove('hidden');
                 } else {
                     showCustomToast('Gagal menyimpan: ' + data.message);
@@ -635,11 +682,24 @@
                 return;
             }
 
+            if (selectedPaymentMethod === 'CASH') {
+                const cashInput = document.getElementById('cash-received');
+                if (cashInput && cashInput.value.trim() !== '') {
+                    const paid = Number(cashInput.value) || 0;
+                    if (paid < currentModalTotal) {
+                        showCustomToast('Nominal uang tunai yang diterima masih kurang dari total tagihan!');
+                        cashInput.focus();
+                        return;
+                    }
+                }
+            }
+
             let noteElement = document.getElementById('order_note');
             let noteValue = noteElement ? noteElement.value : '';
             
             let tableElement = document.getElementById('table_number');
-            let tableValue = tableElement ? tableElement.value : '';
+            let labelElement = document.getElementById('table_label');
+            let tableValue   = getFullOrderIdentity();
 
             fetch("{{ route('kasir.checkout') }}", {
                 method: 'POST',
@@ -658,12 +718,14 @@
             .then(data => {
                 if (data.success) {
                     closeConfirmModal();
+                    clearCartStorage();
                     cart = [];
                     if (typeof renderCart === 'function') {
                         renderCart();
                     }
                     if (noteElement) noteElement.value = ''; 
                     if (tableElement) tableElement.value = '';
+                    if (labelElement) labelElement.value = '';
                     
                     if (data.transaction_id) {
                         window.open('/kasir/struk/' + data.transaction_id, '_blank');
@@ -685,15 +747,15 @@
             }
 
             let tableSelect = document.getElementById('table_number');
-            let selectedTable = tableSelect.value;
+            let fullIdentity = getFullOrderIdentity();
 
-            if (!selectedTable) {
+            if (!fullIdentity) {
                 showCustomToast('Silakan pilih Tipe Pesanan/Meja terlebih dahulu di detail pesanan!');
                 tableSelect.focus();
                 return; 
             }
 
-            document.getElementById('modal-table-display').innerText = selectedTable;
+            document.getElementById('modal-table-display').innerText = fullIdentity;
 
             let modalList = document.getElementById('modal-cart-list');
             let modalTotal = document.getElementById('modal-total-price');
@@ -714,6 +776,8 @@
                 `;
             });
 
+            currentModalTotal = total;
+
             let noteInput = document.getElementById('order_note').value;
             let noteSection = document.getElementById('modal-note-section');
             let noteDisplay = document.getElementById('modal-note-display');
@@ -728,6 +792,11 @@
             }
 
             modalTotal.innerHTML = `Rp ${total.toLocaleString('id-ID')}`;
+
+            const cashInput = document.getElementById('cash-received');
+            if (cashInput) cashInput.value = '';
+            calculateChange();
+
             document.getElementById('confirm-modal').classList.remove('hidden');
         }
 
@@ -890,17 +959,20 @@
         // === SINKRONISASI KERANJANG & FILTER KATEGORI TANPA RELOAD ===
         const STORAGE_CART = 'kuahkuwi_pos_cart';
         const STORAGE_TABLE = 'kuahkuwi_pos_table';
+        const STORAGE_TABLE_LABEL = 'kuahkuwi_pos_table_label';
         const STORAGE_NOTE = 'kuahkuwi_pos_note';
 
         function clearCartStorage() {
             localStorage.removeItem(STORAGE_CART);
             localStorage.removeItem(STORAGE_TABLE);
+            localStorage.removeItem(STORAGE_TABLE_LABEL);
             localStorage.removeItem(STORAGE_NOTE);
         }
 
         // Pulihkan data pesanan saat halaman pertama kali dimuat
         window.addEventListener('DOMContentLoaded', () => {
             const tableEl = document.getElementById('table_number');
+            const labelEl = document.getElementById('table_label');
             const noteEl = document.getElementById('order_note');
             const savedCart = localStorage.getItem(STORAGE_CART);
             let hasItems = false;
@@ -920,17 +992,24 @@
                 if (tableEl && localStorage.getItem(STORAGE_TABLE)) {
                     tableEl.value = localStorage.getItem(STORAGE_TABLE);
                 }
+                if (labelEl && localStorage.getItem(STORAGE_TABLE_LABEL)) {
+                    labelEl.value = localStorage.getItem(STORAGE_TABLE_LABEL);
+                }
                 if (noteEl && localStorage.getItem(STORAGE_NOTE)) {
                     noteEl.value = localStorage.getItem(STORAGE_NOTE);
                 }
             } else {
                 clearCartStorage();
                 if (tableEl) tableEl.value = '';
+                if (labelEl) labelEl.value = '';
                 if (noteEl) noteEl.value = '';
             }
 
             tableEl?.addEventListener('change', () => {
                 localStorage.setItem(STORAGE_TABLE, tableEl.value);
+            });
+            labelEl?.addEventListener('input', () => {
+                localStorage.setItem(STORAGE_TABLE_LABEL, labelEl.value);
             });
             noteEl?.addEventListener('input', () => {
                 localStorage.setItem(STORAGE_NOTE, noteEl.value);
