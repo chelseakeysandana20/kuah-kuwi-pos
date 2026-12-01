@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Ingredient;
 use App\Models\Transaction;
+use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class StokController extends Controller
 {
@@ -95,20 +97,67 @@ class StokController extends Controller
 
     public function export()
     {
+        $wibTz = 'Asia/Jakarta';
+        $now   = Carbon::now($wibTz);
+
+        $bulanIndo = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
         $ingredients = Ingredient::orderBy('id', 'asc')->get();
-        $filename = 'stok-dapur-kuahkuwi-' . date('Ymd_His') . '.csv';
+
+        // Ringkasan status stok (selaras dengan 4 kartu KPI di halaman Dapur)
+        $totalJenis   = $ingredients->count();
+        $stokAman     = $ingredients->filter(fn($i) => $i->status === 'aman')->count();
+        $perluBelanja = $ingredients->filter(fn($i) => $i->status === 'perlu_belanja')->count();
+        $stokHabis    = $ingredients->filter(fn($i) => $i->status === 'habis')->count();
+
+        $tanggalLaporan = $now->format('d') . ' ' . $bulanIndo[$now->month] . ' ' . $now->format('Y');
+        $staffName      = Auth::user()->name ?? 'Staff Dapur';
+        $filename       = 'laporan-stok-dapur-kuahkuwi-' . $now->format('Ymd') . '.csv';
 
         $headers = [
-            "Content-type"        => "text/csv",
-            "Content-Disposition" => "attachment; filename=$filename",
+            "Content-Type"        => "text/csv; charset=UTF-8",
+            "Content-Disposition" => "attachment; filename=\"$filename\"",
             "Pragma"              => "no-cache",
             "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
             "Expires"             => "0"
         ];
 
-        $callback = function () use ($ingredients) {
+        $callback = function () use (
+            $ingredients, $tanggalLaporan, $staffName, $now,
+            $totalJenis, $stokAman, $perluBelanja, $stokHabis
+        ) {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['No', 'SKU', 'Nama Produk / Bahan', 'Keterangan / Kategori', 'Stok Saat Ini', 'Satuan', 'Status']);
+
+            // UTF-8 BOM & pemisah titik koma (;) agar Excel otomatis memisahkan kolom
+            fwrite($file, "\xEF\xBB\xBF");
+            $sep = ';';
+
+            // Blok Ringkasan Laporan Stok Dapur
+            fputcsv($file, ['LAPORAN STOK BAHAN DAPUR KUAH KUWI'], $sep);
+            fputcsv($file, ['Tanggal Laporan', $tanggalLaporan], $sep);
+            fputcsv($file, ['Staff Bertugas', $staffName], $sep);
+            fputcsv($file, ['Waktu Unduh', $now->format('d-m-Y H:i') . ' WIB'], $sep);
+            fputcsv($file, ['Total Jenis Bahan', $totalJenis], $sep);
+            fputcsv($file, ['Stok Aman', $stokAman], $sep);
+            fputcsv($file, ['Perlu Belanja', $perluBelanja], $sep);
+            fputcsv($file, ['Stok Habis', $stokHabis], $sep);
+            fputcsv($file, [], $sep);
+
+            // Header Tabel Utama
+            fputcsv($file, [
+                'No',
+                'SKU',
+                'Nama Produk / Bahan',
+                'Kategori',
+                'Stok Saat Ini',
+                'Batas Minimum',
+                'Satuan',
+                'Status',
+            ], $sep);
 
             foreach ($ingredients as $index => $item) {
                 $statusLabel = match ($item->status) {
@@ -123,10 +172,12 @@ class StokController extends Controller
                     $item->name,
                     $item->category,
                     $item->stock,
+                    $item->min_stock ?? 0,
                     $item->unit,
                     $statusLabel,
-                ]);
+                ], $sep);
             }
+
             fclose($file);
         };
 
