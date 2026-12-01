@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use App\Models\Ingredient;
 
 class PosController extends Controller
 {
@@ -49,8 +50,12 @@ class PosController extends Controller
         'total_qris'      => $todayTransactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->sum($amountCol),
     ];
 
+    $habisIngredients = Ingredient::where('stock', '<=', 0)
+        ->orderBy('name', 'asc')
+        ->pluck('name');
+
     // Mengirim data ke view kasir/pos.blade.php
-    return view('kasir.pos', compact('categories', 'products', 'categoryId', 'rekapHariIni'));
+    return view('kasir.pos', compact('categories', 'products', 'categoryId', 'rekapHariIni', 'habisIngredients'));
     }
 
     // Fungsi baru untuk memproses pembayaran dan menyimpan ke database
