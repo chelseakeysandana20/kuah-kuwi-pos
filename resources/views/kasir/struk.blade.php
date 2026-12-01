@@ -123,11 +123,16 @@
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Kitchen Order Ticket • Kuah Kuwi</p>
             </div>
 
-            <!-- Banner Info Pesanan -->
+            <!-- Banner Nomor Urut Harian (Menggantikan "PESANAN BARU") -->
             <div class="kitchen-banner bg-[#D21F2B] text-white text-center py-2.5 px-4">
                 <p class="text-sm font-extrabold tracking-wide uppercase">
-                    {{ $transaction->order_type ?? 'Pesanan Baru' }} • {{ $transaction->receipt_number }}
+                    NO. URUT #{{ $nomorUrut ?? $transaction->id }} • {{ $transaction->receipt_number }}
                 </p>
+                @if(!empty($transaction->table_number))
+                    <p class="text-[11px] font-bold tracking-wider uppercase opacity-90 mt-0.5">
+                        {{ $transaction->table_number }}
+                    </p>
+                @endif
             </div>
 
             <!-- Detail Item Dapur (Hanya Menu, Jumlah & Catatan - Tanpa Harga) -->
@@ -135,7 +140,9 @@
                 
                 <div class="flex justify-between text-xs text-gray-500 pb-3 mb-4 border-b border-dashed border-gray-300">
                     <span>Waktu Masuk:</span>
-                    <span class="font-bold text-gray-900">{{ $transaction->created_at->format('d/m/Y H:i') }} WIB</span>
+                    <span class="font-bold text-gray-900">
+                        {{ \Carbon\Carbon::parse($transaction->created_at, config('app.timezone', 'UTC'))->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                    </span>
                 </div>
 
                 <!-- Header Kolom -->
@@ -148,12 +155,20 @@
                 <div class="divide-y divide-dashed divide-gray-200 my-2">
                     @foreach($transaction->details as $item)
                     <div class="py-3 flex items-center justify-between gap-3">
-                        <span class="text-sm font-bold text-gray-900 leading-snug">{{ $item->product->name }}</span>
+                        <span class="text-sm font-bold text-gray-900 leading-snug">
+                            {{ $loop->iteration }}. {{ $item->product->name }}
+                        </span>
                         <span class="text-base font-black text-gray-900 bg-gray-100 px-2.5 py-0.5 rounded-lg shrink-0">
                             {{ $item->quantity }}x
                         </span>
                     </div>
                     @endforeach
+                </div>
+
+                <!-- Rekap Total Porsi per Struk -->
+                <div class="flex justify-between items-center text-xs font-extrabold text-gray-800 pt-2.5 border-t border-gray-200">
+                    <span>Total Porsi</span>
+                    <span>{{ $transaction->details->sum('quantity') }} item</span>
                 </div>
 
                 <!-- Catatan Khusus untuk Koki/Staf Dapur -->

@@ -118,11 +118,21 @@ class PosController extends Controller
 
     public function cetakStruk($id)
     {
-        // Mengambil data transaksi berdasarkan ID
-        $transaction = Transaction::findOrFail($id);
-        
-        // Melempar data tersebut ke file tampilan struk
-        return view('kasir.struk', compact('transaction'));
+        $transaction = Transaction::with('details.product')->findOrFail($id);
+
+        $dbTz  = config('app.timezone', 'UTC');
+        $wibTz = 'Asia/Jakarta';
+
+        $trxWib       = Carbon::parse($transaction->created_at, $dbTz)->timezone($wibTz);
+        $startOfDayDb = $trxWib->copy()->startOfDay()->timezone($dbTz);
+        $endOfDayDb   = $trxWib->copy()->endOfDay()->timezone($dbTz);
+
+        // Nomor urut pembeli/transaksi pada hari itu (1, 2, 3, 4, dst.)
+        $nomorUrut = Transaction::whereBetween('created_at', [$startOfDayDb, $endOfDayDb])
+            ->where('id', '<=', $transaction->id)
+            ->count();
+
+        return view('kasir.struk', compact('transaction', 'nomorUrut'));
     }
 
     public function openTicket()
