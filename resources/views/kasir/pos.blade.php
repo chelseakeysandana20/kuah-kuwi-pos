@@ -166,20 +166,13 @@
                         <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-[#D21F2B]">Kuah Kuwi</span>
                     </div>
 
-                    <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 mb-4 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-gray-700 pl-0.5">Tipe Pesanan:</span>
-                            <select id="table_number" class="bg-white border border-gray-300 text-xs rounded-lg focus:ring-[#D21F2B] focus:border-[#D21F2B] block px-3 py-1.5 font-bold text-[#D21F2B] outline-none cursor-pointer">
-                                <option value="" disabled selected>-- Pilih --</option>
-                                <option value="Takeaway">Takeaway</option>
-                                <option value="Dine In">Dine In</option>
-                            </select>
-                        </div>
-                        <div>
-                            <input type="text" id="table_label"
-                                class="w-full bg-white border border-gray-200 text-xs text-gray-800 rounded-lg px-3 py-1.5 focus:ring-[#D21F2B] focus:border-[#D21F2B] outline-none"
-                                placeholder="No. Meja / Nama Pemesan (opsional, misal: Meja 3)">
-                        </div>
+                    <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border border-gray-200 mb-4">
+                        <span class="text-xs font-bold text-gray-700 pl-1">Tipe Pesanan:</span>
+                        <select id="table_number" class="bg-white border border-gray-300 text-xs rounded-lg focus:ring-[#D21F2B] focus:border-[#D21F2B] block px-3 py-1.5 font-bold text-[#D21F2B] outline-none cursor-pointer">
+                            <option value="" disabled selected>-- Pilih --</option>
+                            <option value="Takeaway">Takeaway</option>
+                            <option value="Dine In">Dine In</option>
+                        </select>
                     </div>
 
                     <!-- Container Daftar Item di Keranjang -->
@@ -298,6 +291,7 @@
             <button id="btn-confirm-pay" type="button" onclick="processPayment()" class="w-full bg-[#1E7E34] hover:bg-[#176428] text-white font-bold py-3 rounded-xl transition shadow-md text-sm">
                 Konfirmasi & Bayar
             </button>
+        </div>
     </div>
 
     <!-- Modal Sukses Open Ticket -->
