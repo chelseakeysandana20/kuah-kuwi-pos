@@ -187,7 +187,7 @@ class StokController extends Controller
     public function riwayat(Request $request)
     {
         $query = Transaction::with(['details.product'])
-            ->where('status', 'completed')
+            ->whereIn('status', ['paid', 'completed'])
             ->orderBy('created_at', 'desc');
 
         // Filter pencarian nomor nota, meja/tipe, catatan, atau nama menu
@@ -220,11 +220,11 @@ class StokController extends Controller
         $riwayatDapur = $query->paginate(15)->withQueryString();
 
         // Ringkasan KPI hari ini untuk staff dapur
-        $pesananHariIni = Transaction::where('status', 'completed')
+        $pesananHariIni = Transaction::whereIn('status', ['paid', 'completed'])
             ->whereDate('created_at', today())
             ->count();
 
-        $totalPorsiHariIni = Transaction::where('status', 'completed')
+        $totalPorsiHariIni = Transaction::whereIn('status', ['paid', 'completed'])
             ->whereDate('created_at', today())
             ->withSum('details', 'quantity')
             ->get()
