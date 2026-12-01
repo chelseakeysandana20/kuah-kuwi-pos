@@ -145,18 +145,23 @@ class OwnerController extends Controller
         $now = Carbon::now($wibTz);
 
         if ($period === 'minggu_ini') {
-            $startDate = $now->copy()->startOfWeek()->timezone($dbTz);
-            $endDate   = $now->copy()->endOfWeek()->timezone($dbTz);
+            $startDate   = $now->copy()->startOfWeek()->timezone($dbTz);
+            $endDate     = $now->copy()->endOfWeek()->timezone($dbTz);
+            $periodLabel = 'Minggu Ini';
         } elseif ($period === 'bulan_ini') {
-            $startDate = $now->copy()->startOfMonth()->timezone($dbTz);
-            $endDate   = $now->copy()->endOfMonth()->timezone($dbTz);
+            $startDate   = $now->copy()->startOfMonth()->timezone($dbTz);
+            $endDate     = $now->copy()->endOfMonth()->timezone($dbTz);
+            $periodLabel = 'Bulan Ini';
         } else {
-            $startDate = $now->copy()->startOfDay()->timezone($dbTz);
-            $endDate   = $now->copy()->endOfDay()->timezone($dbTz);
+            $startDate   = $now->copy()->startOfDay()->timezone($dbTz);
+            $endDate     = $now->copy()->endOfDay()->timezone($dbTz);
+            $periodLabel = 'Hari Ini';
         }
 
         $amountCol = Schema::hasColumn('transactions', 'total_amount') ? 'total_amount'
                    : (Schema::hasColumn('transactions', 'total_price') ? 'total_price' : 'total');
+
+        $qtyCol = Schema::hasColumn('transaction_details', 'quantity') ? 'quantity' : 'qty';
 
         $orders = DB::table('transactions')
             ->whereBetween('created_at', [$startDate, $endDate])
@@ -164,32 +169,96 @@ class OwnerController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        // Ambil rincian item per nota agar total 32 pesanan ikut terlihat jelas
+        $transactionIds = $orders->pluck('id');
+        $detailsByTrx = DB::table('transaction_details')
+            ->join('products', 'transaction_details.product_id', '=', 'products.id')
+            ->whereIn('transaction_details.transaction_id', $transactionIds)
+            ->select(
+                'transaction_details.transaction_id',
+                'products.name',
+                "transaction_details.{$qtyCol} as qty"
+            )
+            ->get()
+            ->groupBy('transaction_id');
+
+        $totalNota       = $orders->count();
+        $totalItemSemua  = $detailsByTrx->flatten()->sum('qty');
+        $pendapatanKotor = $orders->sum($amountCol);
+
         $filename = "laporan-kuahkuwi-{$period}-" . $now->format('Ymd_His') . ".csv";
 
         $headers = [
-            "Content-type"        => "text/csv",
-            "Content-Disposition" => "attachment; filename=$filename",
+            "Content-Type"        => "text/csv; charset=UTF-8",
+            "Content-Disposition" => "attachment; filename=\"$filename\"",
             "Pragma"              => "no-cache",
             "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
             "Expires"             => "0"
         ];
 
-        $callback = function () use ($orders, $amountCol, $dbTz, $wibTz) {
+        $callback = function () use ($orders, $detailsByTrx, $amountCol, $dbTz, $wibTz, $periodLabel, $totalNota, $totalItemSemua, $pendapatanKotor, $now) {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['ID Nota', 'Waktu Transaksi', 'Meja / Tipe', 'Metode Pembayaran', 'Total (Rp)']);
+
+            // UTF-8 BOM agar Excel langsung membaca karakter dan memisahkan kolom otomatis
+            fwrite($file, "\xEF\xBB\xBF");
+
+            // Titik koma (;) sebagai pemisah kolom standar Excel regional Indonesia
+            $sep = ';';
+
+            // Blok Ringkasan
+            fputcsv($file, ['LAPORAN PENJUALAN KUAH KUWI'], $sep);
+            fputcsv($file, ['Periode', $periodLabel], $sep);
+            fputcsv($file, ['Waktu Ekspor', $now->format('d-m-Y H:i') . ' WIB'], $sep);
+            fputcsv($file, ['Total Nota', $totalNota], $sep);
+            fputcsv($file, ['Total Pesanan (Item)', $totalItemSemua], $sep);
+            fputcsv($file, ['Pendapatan Kotor (Rp)', $pendapatanKotor], $sep);
+            fputcsv($file, [], $sep);
+
+            // Header Tabel Utama
+            fputcsv($file, [
+                'ID Nota',
+                'No. Struk',
+                'Waktu Transaksi (WIB)',
+                'Meja / Tipe',
+                'Metode Pembayaran',
+                'Rincian Menu',
+                'Jumlah Item',
+                'Total (Rp)',
+            ], $sep);
 
             foreach ($orders as $order) {
-                $waktuWib = Carbon::parse($order->created_at, $dbTz)->timezone($wibTz)->format('Y-m-d H:i:s');
+                $waktuWib    = Carbon::parse($order->created_at, $dbTz)->timezone($wibTz)->format('d-m-Y H:i:s');
                 $tipePesanan = !empty($order->table_number) ? $order->table_number : 'Takeaway';
+
+                $items = $detailsByTrx->get($order->id, collect());
+                $rincianMenu = $items->map(fn($item) => "{$item->name} ({$item->qty}x)")->implode(', ');
+                $jumlahItem  = $items->sum('qty');
 
                 fputcsv($file, [
                     '#' . $order->id,
+                    $order->receipt_number ?? '-',
                     $waktuWib,
                     $tipePesanan,
                     strtoupper($order->payment_method ?? '-'),
+                    $rincianMenu ?: '-',
+                    $jumlahItem,
                     $order->{$amountCol} ?? 0,
-                ]);
+                ], $sep);
             }
+
+            // Baris Total Bawah
+            fputcsv($file, [], $sep);
+            fputcsv($file, [
+                'TOTAL',
+                '',
+                '',
+                '',
+                '',
+                '',
+                $totalItemSemua,
+                $pendapatanKotor,
+            ], $sep);
+
             fclose($file);
         };
 
