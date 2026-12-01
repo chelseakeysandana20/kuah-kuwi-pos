@@ -200,47 +200,132 @@ class PosController extends Controller
 
     public function downloadLaporanTutupKasir()
     {
-        $today = Carbon::today();
+        $dbTz  = config('app.timezone', 'UTC');
+        $wibTz = 'Asia/Jakarta';
+        $now   = Carbon::now($wibTz);
+
+        $bulanIndo = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        $startDate = $now->copy()->startOfDay()->timezone($dbTz);
+        $endDate   = $now->copy()->endOfDay()->timezone($dbTz);
+
         $amountCol = Schema::hasColumn('transactions', 'total_amount') ? 'total_amount'
                    : (Schema::hasColumn('transactions', 'total_price') ? 'total_price' : 'total');
 
+        $qtyCol = Schema::hasColumn('transaction_details', 'quantity') ? 'quantity' : 'qty';
+
+        // Ambil transaksi lunas hari ini (WIB)
         $transactions = DB::table('transactions')
-            ->whereDate('created_at', $today)
-            ->where('status', '!=', 'open')
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->where('status', 'paid')
             ->orderBy('created_at', 'asc')
             ->get();
 
-        $reportId = 'RPT' . $today->format('dmY');
+        // Ambil rincian item per nota
+        $transactionIds = $transactions->pluck('id');
+        $detailsByTrx = DB::table('transaction_details')
+            ->join('products', 'transaction_details.product_id', '=', 'products.id')
+            ->whereIn('transaction_details.transaction_id', $transactionIds)
+            ->select(
+                'transaction_details.transaction_id',
+                'products.name',
+                "transaction_details.{$qtyCol} as qty"
+            )
+            ->get()
+            ->groupBy('transaction_id');
+
+        $reportId        = 'RPT' . $now->format('dmY');
+        $tanggalLaporan  = $now->format('d') . ' ' . $bulanIndo[$now->month] . ' ' . $now->format('Y');
+        $kasirName       = Auth::user()->name ?? 'Kasir';
+        $totalNota       = $transactions->count();
+        $totalItemSemua  = $detailsByTrx->flatten()->sum('qty');
+        $totalCash       = $transactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'cash')->sum($amountCol);
+        $totalQris       = $transactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->sum($amountCol);
+        $totalPendapatan = $transactions->sum($amountCol);
+
         $filename = "Laporan-Tutup-Kasir-{$reportId}.csv";
 
         $headers = [
-            "Content-type"        => "text/csv",
-            "Content-Disposition" => "attachment; filename=$filename",
+            "Content-Type"        => "text/csv; charset=UTF-8",
+            "Content-Disposition" => "attachment; filename=\"$filename\"",
             "Pragma"              => "no-cache",
             "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
             "Expires"             => "0"
         ];
 
-        $callback = function () use ($transactions, $amountCol, $reportId, $today) {
+        $callback = function () use (
+            $transactions, $detailsByTrx, $amountCol, $dbTz, $wibTz,
+            $reportId, $tanggalLaporan, $kasirName, $totalNota,
+            $totalItemSemua, $totalCash, $totalQris, $totalPendapatan, $now
+        ) {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['ID Report', $reportId]);
-            fputcsv($file, ['Tanggal', $today->format('d-m-Y')]);
-            fputcsv($file, ['Total Transaksi', $transactions->count()]);
-            fputcsv($file, ['Total Cash (Rp)', $transactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'cash')->sum($amountCol)]);
-            fputcsv($file, ['Total QRIS (Rp)', $transactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->sum($amountCol)]);
-            fputcsv($file, ['Total Income (Rp)', $transactions->sum($amountCol)]);
-            fputcsv($file, []);
-            fputcsv($file, ['No Nota', 'Jam', 'Meja / Tipe', 'Metode Pembayaran', 'Nominal (Rp)']);
+
+            // UTF-8 BOM & pemisah titik koma (;) agar Excel otomatis memisahkan kolom
+            fwrite($file, "\xEF\xBB\xBF");
+            $sep = ';';
+
+            // Blok Ringkasan Tutup Kasir
+            fputcsv($file, ['LAPORAN TUTUP KASIR KUAH KUWI'], $sep);
+            fputcsv($file, ['ID Report', $reportId], $sep);
+            fputcsv($file, ['Tanggal', $tanggalLaporan], $sep);
+            fputcsv($file, ['Kasir Bertugas', $kasirName], $sep);
+            fputcsv($file, ['Waktu Unduh', $now->format('d-m-Y H:i') . ' WIB'], $sep);
+            fputcsv($file, ['Total Nota', $totalNota], $sep);
+            fputcsv($file, ['Total Pesanan (Item)', $totalItemSemua], $sep);
+            fputcsv($file, ['Total Cash (Rp)', $totalCash], $sep);
+            fputcsv($file, ['Total QRIS (Rp)', $totalQris], $sep);
+            fputcsv($file, ['Total Pendapatan (Rp)', $totalPendapatan], $sep);
+            fputcsv($file, [], $sep);
+
+            // Header Tabel Utama (seragam dengan Laporan Owner)
+            fputcsv($file, [
+                'ID Nota',
+                'No. Struk',
+                'Waktu Transaksi (WIB)',
+                'Meja / Tipe',
+                'Metode Pembayaran',
+                'Rincian Menu',
+                'Jumlah Item',
+                'Total (Rp)',
+            ], $sep);
 
             foreach ($transactions as $trx) {
+                $waktuWib    = Carbon::parse($trx->created_at, $dbTz)->timezone($wibTz)->format('d-m-Y H:i:s');
+                $tipePesanan = !empty($trx->table_number) ? $trx->table_number : 'Takeaway';
+
+                $items       = $detailsByTrx->get($trx->id, collect());
+                $rincianMenu = $items->map(fn($item) => "{$item->name} ({$item->qty}x)")->implode(', ');
+                $jumlahItem  = $items->sum('qty');
+
                 fputcsv($file, [
                     '#' . $trx->id,
-                    Carbon::parse($trx->created_at)->format('H:i'),
-                    !empty($trx->table_number) ? 'Meja ' . $trx->table_number : 'Bawa Pulang',
+                    $trx->receipt_number ?? '-',
+                    $waktuWib,
+                    $tipePesanan,
                     strtoupper($trx->payment_method ?? '-'),
+                    $rincianMenu ?: '-',
+                    $jumlahItem,
                     $trx->{$amountCol} ?? 0,
-                ]);
+                ], $sep);
             }
+
+            // Baris Total Bawah
+            fputcsv($file, [], $sep);
+            fputcsv($file, [
+                'TOTAL',
+                '',
+                '',
+                '',
+                '',
+                '',
+                $totalItemSemua,
+                $totalPendapatan,
+            ], $sep);
+
             fclose($file);
         };
 
