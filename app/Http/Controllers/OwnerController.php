@@ -144,19 +144,41 @@ class OwnerController extends Controller
         $period = $request->get('period', 'hari_ini');
         $now = Carbon::now($wibTz);
 
+        $bulanIndo = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $bulanSingkat = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+            5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
+            9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+
         if ($period === 'minggu_ini') {
-            $startDate   = $now->copy()->startOfWeek()->timezone($dbTz);
-            $endDate     = $now->copy()->endOfWeek()->timezone($dbTz);
-            $periodLabel = 'Minggu Ini';
+            $startWib     = $now->copy()->startOfWeek();
+            $endWib       = $now->copy()->endOfWeek();
+            $periodSlug   = 'mingguan';
+            $jenisLaporan = 'Laporan Mingguan';
+            $periodeTgl   = $startWib->format('d') . ' ' . $bulanSingkat[$startWib->month] . ' ' . $startWib->format('Y')
+                          . ' - '
+                          . $endWib->format('d') . ' ' . $bulanSingkat[$endWib->month] . ' ' . $endWib->format('Y');
         } elseif ($period === 'bulan_ini') {
-            $startDate   = $now->copy()->startOfMonth()->timezone($dbTz);
-            $endDate     = $now->copy()->endOfMonth()->timezone($dbTz);
-            $periodLabel = 'Bulan Ini';
+            $startWib     = $now->copy()->startOfMonth();
+            $endWib       = $now->copy()->endOfMonth();
+            $periodSlug   = 'bulanan';
+            $jenisLaporan = 'Laporan Bulanan';
+            $periodeTgl   = $bulanIndo[$now->month] . ' ' . $now->format('Y');
         } else {
-            $startDate   = $now->copy()->startOfDay()->timezone($dbTz);
-            $endDate     = $now->copy()->endOfDay()->timezone($dbTz);
-            $periodLabel = 'Hari Ini';
+            $startWib     = $now->copy()->startOfDay();
+            $endWib       = $now->copy()->endOfDay();
+            $periodSlug   = 'harian';
+            $jenisLaporan = 'Laporan Harian';
+            $periodeTgl   = $now->format('d') . ' ' . $bulanIndo[$now->month] . ' ' . $now->format('Y');
         }
+
+        $startDate = $startWib->copy()->timezone($dbTz);
+        $endDate   = $endWib->copy()->timezone($dbTz);
 
         $amountCol = Schema::hasColumn('transactions', 'total_amount') ? 'total_amount'
                    : (Schema::hasColumn('transactions', 'total_price') ? 'total_price' : 'total');
@@ -169,7 +191,6 @@ class OwnerController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        // Ambil rincian item per nota agar total 32 pesanan ikut terlihat jelas
         $transactionIds = $orders->pluck('id');
         $detailsByTrx = DB::table('transaction_details')
             ->join('products', 'transaction_details.product_id', '=', 'products.id')
@@ -186,7 +207,7 @@ class OwnerController extends Controller
         $totalItemSemua  = $detailsByTrx->flatten()->sum('qty');
         $pendapatanKotor = $orders->sum($amountCol);
 
-        $filename = "laporan-kuahkuwi-{$period}-" . $now->format('Ymd_His') . ".csv";
+        $filename = "laporan-kuahkuwi-{$periodSlug}-" . $now->format('Ymd') . ".csv";
 
         $headers = [
             "Content-Type"        => "text/csv; charset=UTF-8",
@@ -196,19 +217,16 @@ class OwnerController extends Controller
             "Expires"             => "0"
         ];
 
-        $callback = function () use ($orders, $detailsByTrx, $amountCol, $dbTz, $wibTz, $periodLabel, $totalNota, $totalItemSemua, $pendapatanKotor, $now) {
+        $callback = function () use ($orders, $detailsByTrx, $amountCol, $dbTz, $wibTz, $jenisLaporan, $periodeTgl, $totalNota, $totalItemSemua, $pendapatanKotor, $now) {
             $file = fopen('php://output', 'w');
-
-            // UTF-8 BOM agar Excel langsung membaca karakter dan memisahkan kolom otomatis
             fwrite($file, "\xEF\xBB\xBF");
-
-            // Titik koma (;) sebagai pemisah kolom standar Excel regional Indonesia
             $sep = ';';
 
             // Blok Ringkasan
             fputcsv($file, ['LAPORAN PENJUALAN KUAH KUWI'], $sep);
-            fputcsv($file, ['Periode', $periodLabel], $sep);
-            fputcsv($file, ['Waktu Ekspor', $now->format('d-m-Y H:i') . ' WIB'], $sep);
+            fputcsv($file, ['Jenis Laporan', $jenisLaporan], $sep);
+            fputcsv($file, ['Periode', $periodeTgl], $sep);
+            fputcsv($file, ['Waktu Unduh', $now->format('d-m-Y H:i') . ' WIB'], $sep);
             fputcsv($file, ['Total Nota', $totalNota], $sep);
             fputcsv($file, ['Total Pesanan (Item)', $totalItemSemua], $sep);
             fputcsv($file, ['Pendapatan Kotor (Rp)', $pendapatanKotor], $sep);
