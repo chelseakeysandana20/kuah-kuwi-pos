@@ -123,6 +123,21 @@
                             <input type="text" id="search-menu" class="bg-white border border-gray-200 text-gray-900 text-sm rounded-full focus:ring-[#D21F2B] focus:border-[#D21F2B] block w-full pl-10 pr-4 py-2 shadow-sm transition outline-none" placeholder="Cari menu..">
                         </div>
                     </div>
+
+                    @if(isset($habisIngredients) && $habisIngredients->isNotEmpty())
+                        <div id="stock-alert-banner" class="mb-5 bg-red-50 border border-red-200 rounded-2xl px-4 py-3 flex items-start justify-between gap-3 shadow-sm">
+                            <div class="flex items-start gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-[#D21F2B] text-white flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5">!</span>
+                                <div class="text-xs text-red-900 leading-relaxed">
+                                    <span class="font-extrabold">Info Stok Dapur Habis:</span>
+                                    Bahan <span class="font-bold underline">{{ $habisIngredients->implode(', ') }}</span> sedang habis. Harap konfirmasi ketersediaan menu terkait ke pembeli.
+                                </div>
+                            </div>
+                            <button type="button" onclick="document.getElementById('stock-alert-banner').remove()" class="text-red-400 hover:text-red-700 font-bold text-base leading-none px-1" title="Tutup peringatan">
+                                &times;
+                            </button>
+                        </div>
+                    @endif
                     
                     <div class="grid grid-cols-3 gap-4">
                         @foreach ($products as $product)
@@ -151,13 +166,20 @@
                         <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-[#D21F2B]">Kuah Kuwi</span>
                     </div>
 
-                    <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border border-gray-200 mb-4">
-                        <span class="text-xs font-bold text-gray-700 pl-1">Tipe Pesanan:</span>
-                        <select id="table_number" class="bg-white border border-gray-300 text-xs rounded-lg focus:ring-[#D21F2B] focus:border-[#D21F2B] block px-3 py-1.5 font-bold text-[#D21F2B] outline-none cursor-pointer">
-                            <option value="" disabled selected>-- Pilih --</option>
-                            <option value="Takeaway">Takeaway</option>
-                            <option value="Dine In">Dine In</option>
-                        </select>
+                    <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 mb-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-gray-700 pl-0.5">Tipe Pesanan:</span>
+                            <select id="table_number" class="bg-white border border-gray-300 text-xs rounded-lg focus:ring-[#D21F2B] focus:border-[#D21F2B] block px-3 py-1.5 font-bold text-[#D21F2B] outline-none cursor-pointer">
+                                <option value="" disabled selected>-- Pilih --</option>
+                                <option value="Takeaway">Takeaway</option>
+                                <option value="Dine In">Dine In</option>
+                            </select>
+                        </div>
+                        <div>
+                            <input type="text" id="table_label"
+                                class="w-full bg-white border border-gray-200 text-xs text-gray-800 rounded-lg px-3 py-1.5 focus:ring-[#D21F2B] focus:border-[#D21F2B] outline-none"
+                                placeholder="No. Meja / Nama Pemesan (opsional, misal: Meja 3)">
+                        </div>
                     </div>
 
                     <!-- Container Daftar Item di Keranjang -->
@@ -242,22 +264,40 @@
                 <span class="font-extrabold text-2xl text-gray-900" id="modal-total-price">Rp 0</span>
             </div>
 
-            <div class="mb-6">
+            <div class="mb-4">
                 <p class="text-[11px] font-bold text-gray-400 text-center mb-2 uppercase tracking-wider">Metode Pembayaran</p>
                 <div class="flex gap-3">
-                    <button id="btn-cash" onclick="selectPayment('CASH')" class="w-1/2 bg-[#D21F2B] text-white font-bold py-2.5 rounded-xl border-2 border-[#D21F2B] transition shadow-sm text-sm">
+                    <button id="btn-cash" type="button" onclick="selectPayment('CASH')" class="w-1/2 bg-[#D21F2B] text-white font-bold py-2.5 rounded-xl border-2 border-[#D21F2B] transition shadow-sm text-sm">
                         CASH
                     </button>
-                    <button id="btn-qris" onclick="selectPayment('QRIS')" class="w-1/2 bg-white text-gray-700 font-bold py-2.5 rounded-xl border-2 border-gray-200 hover:border-[#D21F2B] hover:text-[#D21F2B] transition shadow-sm text-sm">
+                    <button id="btn-qris" type="button" onclick="selectPayment('QRIS')" class="w-1/2 bg-white text-gray-700 font-bold py-2.5 rounded-xl border-2 border-gray-200 hover:border-[#D21F2B] hover:text-[#D21F2B] transition shadow-sm text-sm">
                         QRIS
                     </button>
                 </div>
             </div>
 
-            <button onclick="processPayment()" class="w-full bg-[#1E7E34] hover:bg-[#176428] text-white font-bold py-3 rounded-xl transition shadow-md text-sm">
+            <!-- Kalkulator Uang Diterima & Kembalian (Khusus CASH) -->
+            <div id="cash-calculator-box" class="mb-5 bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <label for="cash-received" class="text-xs font-bold text-gray-700">Uang Diterima (Rp)</label>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="setQuickCash('exact')" class="px-2 py-1 rounded-lg bg-white border border-gray-300 hover:border-[#D21F2B] text-[10px] font-bold text-gray-700 transition">Uang Pas</button>
+                        <button type="button" onclick="setQuickCash(50000)" class="px-2 py-1 rounded-lg bg-white border border-gray-300 hover:border-[#D21F2B] text-[10px] font-bold text-gray-700 transition">50rb</button>
+                        <button type="button" onclick="setQuickCash(100000)" class="px-2 py-1 rounded-lg bg-white border border-gray-300 hover:border-[#D21F2B] text-[10px] font-bold text-gray-700 transition">100rb</button>
+                    </div>
+                </div>
+                <input type="number" id="cash-received" min="0" step="500" oninput="calculateChange()"
+                    class="w-full bg-white border border-gray-300 rounded-xl px-3.5 py-2 text-sm font-extrabold text-gray-900 focus:outline-none focus:border-[#D21F2B]"
+                    placeholder="Masukkan nominal uang tunai...">
+                <div class="flex justify-between items-center pt-1 border-t border-dashed border-gray-200">
+                    <span class="text-xs font-semibold text-gray-500">Kembalian</span>
+                    <span id="cash-change-display" class="text-sm font-extrabold text-[#1E7E34]">Rp 0</span>
+                </div>
+            </div>
+
+            <button id="btn-confirm-pay" type="button" onclick="processPayment()" class="w-full bg-[#1E7E34] hover:bg-[#176428] text-white font-bold py-3 rounded-xl transition shadow-md text-sm">
                 Konfirmasi & Bayar
             </button>
-        </div>
     </div>
 
     <!-- Modal Sukses Open Ticket -->
