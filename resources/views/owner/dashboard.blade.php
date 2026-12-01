@@ -27,7 +27,7 @@
                 <svg class="w-4 h-4 text-[#D21F2B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
-                <span>Kuah Kuwi</span>
+                <span id="navbar-outlet-name">Kuah Kuwi</span>
             </div>
 
             <div class="w-9 h-9 rounded-full bg-[#D21F2B] text-white flex items-center justify-center font-bold text-xs shadow-sm">
@@ -173,16 +173,31 @@
 
                 <!-- Pendapatan Kotor -->
                 <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between">
-                    <div class="flex items-start justify-between">
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Pendapatan Kotor</p>
-                            <h3 class="text-2xl font-extrabold text-gray-900 mt-1">Rp{{ number_format($pendapatanKotor, 0, ',', '.') }}</h3>
+                    <div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Pendapatan Kotor</p>
+                                <h3 class="text-2xl font-extrabold text-gray-900 mt-1">Rp{{ number_format($pendapatanKotor, 0, ',', '.') }}</h3>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-red-50 text-[#D21F2B] flex items-center justify-center font-bold text-xs">
+                                Rp
+                            </div>
                         </div>
-                        <div class="w-9 h-9 rounded-xl bg-red-50 text-[#D21F2B] flex items-center justify-center font-bold text-xs">
-                            Rp
+
+                        <!-- Progress Bar Target Omzet -->
+                        <div class="mt-3 pt-2.5 border-t border-gray-100">
+                            <div class="flex items-center justify-between text-[10px] mb-1">
+                                <span id="target-omzet-label" class="font-semibold text-gray-500">Target Harian</span>
+                                <span id="target-omzet-percent" class="font-extrabold text-[#D21F2B]">0%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                <div id="target-omzet-bar" class="h-full bg-[#D21F2B] rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <p id="target-omzet-amount" class="text-[10px] text-gray-400 mt-1">Target: Rp 1.500.000</p>
                         </div>
                     </div>
-                    <div class="mt-3">
+
+                    <div class="mt-2.5">
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $pendapatanGrowth >= 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600' }}">
                             {{ $pendapatanGrowth >= 0 ? '↗ +' : '↘ ' }}{{ $pendapatanGrowth }}%
                         </span>
@@ -434,6 +449,71 @@
             }
         });
 
+    const currentRevenue = {{ (float) $pendapatanKotor }};
+    const currentPeriod  = '{{ $period }}';
+
+    function applyOwnerPreferences() {
+        const storeName   = localStorage.getItem('owner_store_name') || 'Kuah Kuwi';
+        const dailyTarget = Math.max(0, Number(localStorage.getItem('owner_daily_target') || 1500000));
+
+        const navOutlet = document.getElementById('navbar-outlet-name');
+        const modalOutlet = document.getElementById('owner-outlet-label');
+        if (navOutlet) navOutlet.textContent = storeName;
+        if (modalOutlet) modalOutlet.textContent = `${storeName} • kasir.in`;
+
+        // Hitung target sesuai tab periode aktif (Harian x1, Mingguan x7, Bulanan x30)
+        let multiplier = 1;
+        let labelText  = 'Target Harian';
+        if (currentPeriod === 'minggu_ini') {
+            multiplier = 7;
+            labelText  = 'Target Mingguan';
+        } else if (currentPeriod === 'bulan_ini') {
+            multiplier = 30;
+            labelText  = 'Target Bulanan';
+        }
+
+        const effectiveTarget = dailyTarget * multiplier;
+        const rawPct = effectiveTarget > 0 ? Math.round((currentRevenue / effectiveTarget) * 100) : 0;
+        const barPct = Math.min(100, Math.max(0, rawPct));
+
+        const labelEl   = document.getElementById('target-omzet-label');
+        const percentEl = document.getElementById('target-omzet-percent');
+        const barEl     = document.getElementById('target-omzet-bar');
+        const amountEl  = document.getElementById('target-omzet-amount');
+
+        if (labelEl) labelEl.textContent = labelText;
+        if (amountEl) amountEl.textContent = `Target: Rp ${effectiveTarget.toLocaleString('id-ID')}`;
+        if (percentEl) {
+            percentEl.textContent = `${rawPct}%`;
+            percentEl.className = rawPct >= 100
+                ? 'font-extrabold text-[#1E7E34]'
+                : 'font-extrabold text-[#D21F2B]';
+        }
+        if (barEl) {
+            barEl.style.width = `${barPct}%`;
+            barEl.className = rawPct >= 100
+                ? 'h-full bg-[#1E7E34] rounded-full transition-all duration-500'
+                : 'h-full bg-[#D21F2B] rounded-full transition-all duration-500';
+        }
+    }
+
+    // Terapkan periode default jika owner membuka /owner/dashboard tanpa parameter ?period=
+    (function checkDefaultPeriodRedirect() {
+        const params = new URLSearchParams(window.location.search);
+        if (!params.has('period')) {
+            const savedDefault = localStorage.getItem('owner_default_period') || 'today';
+            const periodMap = {
+                'week': 'minggu_ini',
+                'month': 'bulan_ini'
+            };
+            if (periodMap[savedDefault]) {
+                window.location.replace(`{{ route('owner.dashboard') }}?period=${periodMap[savedDefault]}`);
+                return;
+            }
+        }
+        applyOwnerPreferences();
+    })();
+
     function openOwnerSettingModal() {
         const modal = document.getElementById('owner-setting-modal');
         if (!modal) return;
@@ -463,8 +543,7 @@
         localStorage.setItem('owner_daily_target', dailyTarget);
         localStorage.setItem('owner_default_period', defaultPeriod);
 
-        document.getElementById('owner-outlet-label').innerText = `${storeName} • kasir.in`;
-
+        applyOwnerPreferences();
         closeOwnerSettingModal();
 
         const toast = document.getElementById('owner-toast');
@@ -472,8 +551,7 @@
             toast.classList.remove('hidden');
             setTimeout(() => toast.classList.add('hidden'), 3000);
         }
-    } 
-        
+    }
     </script>
 </body>
 </html>

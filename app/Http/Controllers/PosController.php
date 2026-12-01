@@ -10,7 +10,6 @@ use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use App\Models\Ingredient;
@@ -33,21 +32,19 @@ class PosController extends Controller
 
     // Hitung Rekap Penjualan Hari Ini untuk Modal Tutup Kasir
     $today = Carbon::today();
-    $amountCol = Schema::hasColumn('transactions', 'total_amount') ? 'total_amount'
-               : (Schema::hasColumn('transactions', 'total_price') ? 'total_price' : 'total');
 
     $todayTransactions = DB::table('transactions')
         ->whereDate('created_at', $today)
-        ->where('status', '!=', 'open')
+        ->whereIn('status', ['paid', 'completed'])
         ->get();
 
     $rekapHariIni = [
         'report_id'       => 'RPT' . $today->format('dmY'),
         'tanggal'         => $today->translatedFormat('d F Y'),
         'total_transaksi' => $todayTransactions->count(),
-        'total_income'    => $todayTransactions->sum($amountCol),
-        'total_cash'      => $todayTransactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'cash')->sum($amountCol),
-        'total_qris'      => $todayTransactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->sum($amountCol),
+        'total_income'    => $todayTransactions->sum('total_amount'),
+        'total_cash'      => $todayTransactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'cash')->sum('total_amount'),
+        'total_qris'      => $todayTransactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->sum('total_amount'),
     ];
 
     $habisIngredients = Ingredient::where('stock', '<=', 0)
@@ -218,15 +215,13 @@ class PosController extends Controller
         $startDate = $now->copy()->startOfDay()->timezone($dbTz);
         $endDate   = $now->copy()->endOfDay()->timezone($dbTz);
 
-        $amountCol = Schema::hasColumn('transactions', 'total_amount') ? 'total_amount'
-                   : (Schema::hasColumn('transactions', 'total_price') ? 'total_price' : 'total');
-
-        $qtyCol = Schema::hasColumn('transaction_details', 'quantity') ? 'quantity' : 'qty';
+        $amountCol = 'total_amount';
+        $qtyCol    = 'quantity';
 
         // Ambil transaksi lunas hari ini (WIB)
         $transactions = DB::table('transactions')
             ->whereBetween('created_at', [$startDate, $endDate])
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'completed'])
             ->orderBy('created_at', 'asc')
             ->get();
 
