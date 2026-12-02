@@ -13,10 +13,10 @@
         body { font-family: 'Poppins', sans-serif; }
     </style>
 </head>
-<body class="bg-[#F8F9FA] min-h-screen flex flex-col text-gray-800">
+<body class="bg-[#F8F9FA] h-screen overflow-hidden flex flex-col text-gray-800">
 
     <!-- Top Navbar -->
-    <header class="bg-white border-b border-gray-200 h-16 px-6 flex items-center justify-between sticky top-0 z-30">
+    <header class="bg-white border-b border-gray-200 h-14 px-6 flex items-center justify-between sticky top-0 z-30">
         <div class="flex items-center gap-10">
             <span class="text-2xl font-extrabold text-[#D21F2B] tracking-tight">kasir.in</span>
             <h1 class="text-base font-bold text-gray-900">Dashboard</h1>
@@ -37,9 +37,9 @@
     </header>
 
     <!-- Main Container -->
-    <div class="flex flex-1">
-        <!-- Sidebar Kiri (Marun Gelap) -->
-        <aside class="w-60 bg-[#590D12] text-white flex flex-col justify-between py-6 px-4 shrink-0">
+    <div class="flex flex-1 min-h-0">
+     <!-- Sidebar Kiri (Marun Gelap) -->
+        <aside class="w-56 bg-[#590D12] text-white flex flex-col justify-between py-4 px-4 shrink-0">
             <nav class="space-y-2">
                 <a href="{{ route('owner.dashboard') }}"
                    class="flex items-center gap-3 px-4 py-3 rounded-full bg-[#D21F2B] text-white font-semibold text-sm shadow-md transition">
@@ -71,7 +71,7 @@
         </aside>
 
         <!-- Konten Utama -->
-        <main class="flex-1 p-8 overflow-y-auto">
+        <main class="flex-1 px-6 py-4 overflow-y-auto">
             @if (session('success'))
                 <div id="owner-alert" class="mb-5 px-4 py-3 rounded-xl bg-green-50 border border-green-200 text-green-700 text-xs font-semibold flex items-center justify-between transition-opacity duration-500">
                     <span>{{ session('success') }}</span>
@@ -90,9 +90,9 @@
             @endif
 
             <!-- Header Overview & Filter -->
-            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-3">
                 <div>
-                    <h2 class="text-2xl font-bold text-gray-900">Dashboard Overview</h2>
+                    <h2 class="text-xl font-bold text-gray-900">Dashboard Overview</h2>
                     <p class="text-xs text-gray-400 mt-1 flex items-center gap-1.5">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -130,7 +130,7 @@
             </div>
 
             <!-- 4 Kartu KPI -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-7">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                 <!-- Total Pesanan -->
                 <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between">
                     <div class="flex items-start justify-between">
@@ -219,60 +219,56 @@
             </div>
 
             <!-- Baris Bawah: Grafik & Top Selling Items -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <!-- Grafik Arus Penjualan & Pendapatan Per Jam -->
-                <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                    <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
-                        <h3 class="text-base font-bold text-gray-900">Arus Penjualan & Pendapatan Per Jam</h3>
+                <div class="lg:col-span-2 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                        <h3 class="text-sm font-bold text-gray-900">Arus Penjualan & Pendapatan Per Jam</h3>
 
-                        <div class="flex items-center gap-5 text-xs">
-                            <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-4 text-[11px]">
+                            <div class="flex items-center gap-1.5">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#D21F2B]"></span>
-                                <div>
-                                    <p class="font-semibold text-gray-700">Makan di Tempat</p>
-                                    <p class="text-gray-400">(Rp{{ number_format($totalDineIn, 0, ',', '.') }})</p>
-                                </div>
+                                <span class="font-semibold text-gray-700">Makan di Tempat</span>
+                                <span class="text-gray-400">(Rp{{ number_format($totalDineIn, 0, ',', '.') }})</span>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-1.5">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#590D12]"></span>
-                                <div>
-                                    <p class="font-semibold text-gray-700">Bawa Pulang</p>
-                                    <p class="text-gray-400">(Rp{{ number_format($totalTakeAway, 0, ',', '.') }})</p>
-                                </div>
+                                <span class="font-semibold text-gray-700">Bawa Pulang</span>
+                                <span class="text-gray-400">(Rp{{ number_format($totalTakeAway, 0, ',', '.') }})</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="h-72">
+                    <div class="h-48">
                         <canvas id="salesChart"></canvas>
                     </div>
                 </div>
 
                 <!-- Top Selling Items -->
-                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col">
-                    <div class="flex items-center justify-between mb-5">
-                        <h3 class="text-base font-bold text-gray-900">Top selling items</h3>
+                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3 class="text-sm font-bold text-gray-900">Top selling items</h3>
                         <span class="text-xs font-semibold text-[#D21F2B]">Top {{ $topItems->count() }}</span>
                     </div>
 
-                    <div class="space-y-4 flex-1">
+                    <div class="space-y-2 flex-1">
                         @forelse($topItems as $index => $item)
-                            <div class="flex items-center justify-between gap-3 pb-3 border-b border-gray-100 last:border-b-0">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-11 h-11 rounded-xl bg-red-50 text-[#D21F2B] font-extrabold text-sm flex items-center justify-center shrink-0">
+                            <div class="flex items-center justify-between gap-2.5 pb-1.5 border-b border-gray-100 last:border-b-0 last:pb-0">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-lg bg-red-50 text-[#D21F2B] font-extrabold text-xs flex items-center justify-center shrink-0">
                                         #{{ $index + 1 }}
                                     </div>
-                                    <p class="text-xs font-bold text-gray-800 leading-snug">
+                                    <p class="text-xs font-bold text-gray-800 leading-snug truncate">
                                         {{ $item->name }}
                                     </p>
                                 </div>
                                 <div class="text-right shrink-0">
                                     <span class="text-xs font-extrabold text-gray-900">{{ $item->total_qty }}</span>
-                                    <p class="text-[10px] text-gray-400">pesanan</p>
+                                    <span class="text-[10px] text-gray-400">pesanan</span>
                                 </div>
                             </div>
                         @empty
-                            <div class="h-full flex items-center justify-center text-xs text-gray-400 italic py-10">
+                            <div class="h-full flex items-center justify-center text-xs text-gray-400 italic py-6">
                                 Belum ada transaksi pada periode ini.
                             </div>
                         @endforelse
