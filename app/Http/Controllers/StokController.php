@@ -26,22 +26,6 @@ class StokController extends Controller
         // Terapkan filter pencarian, kategori, dan status
         $ingredients = $allIngredients;
 
-        if ($request->filled('search')) {
-            $keyword = strtolower($request->search);
-            $ingredients = $ingredients->filter(function ($item) use ($keyword) {
-                return str_contains(strtolower($item->name), $keyword) ||
-                       str_contains(strtolower($item->sku ?? ''), $keyword);
-            });
-        }
-
-        if ($request->filled('category') && $request->category !== 'all') {
-            $ingredients = $ingredients->where('category', $request->category);
-        }
-
-        if ($request->filled('status') && $request->status !== 'all') {
-            $ingredients = $ingredients->filter(fn($item) => $item->status === $request->status);
-        }
-
         return view('dapur.stok', compact(
             'ingredients',
             'totalJenis',

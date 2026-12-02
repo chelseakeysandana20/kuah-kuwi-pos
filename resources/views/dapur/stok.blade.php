@@ -133,7 +133,7 @@
             </div>
 
             <!-- Toolbar Pencarian, Filter & Tambah Stok -->
-            <form method="GET" action="{{ route('dapur.stok') }}" autocomplete="off"
+            <form onsubmit="event.preventDefault(); filterStockTable();" autocomplete="off"
                   class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-3">
                 
                 <!-- Input Cari -->
@@ -149,7 +149,7 @@
                 </div>
 
                 <!-- Dropdown Kategori -->
-                <select name="category" onchange="this.form.submit()"
+                <select id="stock-category-filter" name="category" onchange="filterStockTable()"
                         class="px-4 py-2 rounded-xl bg-gray-100 text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer">
                     <option value="all">Semua Kategori</option>
                     @foreach ($categories as $cat)
@@ -158,7 +158,7 @@
                 </select>
 
                 <!-- Dropdown Status -->
-                <select name="status" onchange="this.form.submit()"
+                <select id="stock-status-filter" name="status" onchange="filterStockTable()"
                         class="px-4 py-2 rounded-xl bg-gray-100 text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer">
                     <option value="all">Semua Status</option>
                     <option value="aman" {{ request('status') === 'aman' ? 'selected' : '' }}>Aman</option>
@@ -191,7 +191,9 @@
                         <tbody id="stock-table-body" class="divide-y divide-gray-200 text-xs font-medium text-gray-800">
                         @forelse ($ingredients as $index => $item)
                             <tr class="stock-row hover:bg-gray-50 transition"
-                                data-search="{{ strtolower($item->name . ' ' . ($item->sku ?? '')) }}">
+                                data-search="{{ strtolower($item->name . ' ' . ($item->sku ?? '')) }}"
+                                data-category="{{ $item->category }}"
+                                data-status="{{ $item->status }}">
                                 <td class="row-number py-3.5 px-4 text-center bg-gray-100/70 font-semibold text-gray-500">
                                     {{ $loop->iteration }}
                                 </td>
@@ -259,6 +261,11 @@
                                     </td>
                                 </tr>
                             @endforelse
+                            <tr id="empty-filter-row" class="hidden">
+                                <td colspan="6" class="py-10 text-center text-gray-400 italic">
+                                    Data bahan baku tidak ditemukan.
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -445,12 +452,22 @@
 
         function filterStockTable() {
             const keyword = document.getElementById('stock-search-input').value.toLowerCase().trim();
+            const selectedCategory = document.getElementById('stock-category-filter').value;
+            const selectedStatus = document.getElementById('stock-status-filter').value;
             const rows = document.querySelectorAll('#stock-table-body .stock-row');
+            const emptyRow = document.getElementById('empty-filter-row');
             let visibleIndex = 1;
 
             rows.forEach(row => {
                 const text = row.getAttribute('data-search') || '';
-                if (text.includes(keyword)) {
+                const category = row.getAttribute('data-category') || '';
+                const status = row.getAttribute('data-status') || '';
+
+                const matchSearch = text.includes(keyword);
+                const matchCategory = selectedCategory === 'all' || category === selectedCategory;
+                const matchStatus = selectedStatus === 'all' || status === selectedStatus;
+
+                if (matchSearch && matchCategory && matchStatus) {
                     row.style.display = '';
                     const numCell = row.querySelector('.row-number');
                     if (numCell) numCell.textContent = visibleIndex++;
@@ -458,7 +475,13 @@
                     row.style.display = 'none';
                 }
             });
+
+            if (emptyRow) {
+                emptyRow.classList.toggle('hidden', visibleIndex > 1);
+            }
         }
+
+        document.addEventListener('DOMContentLoaded', filterStockTable);
 
         function openDapurSettingModal() {
         const modal = document.getElementById('dapur-setting-modal');
