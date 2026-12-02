@@ -102,7 +102,7 @@
                 <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Total Jenis Bahan</p>
                     <div class="flex items-baseline gap-2 mt-2">
-                        <span class="text-3xl font-extrabold text-gray-900">{{ $totalJenis }}</span>
+                        <span id="kpi-total-jenis" class="text-3xl font-extrabold text-gray-900">{{ $totalJenis }}</span>
                         <span class="text-xs font-medium text-gray-400">Item</span>
                     </div>
                 </div>
@@ -110,7 +110,7 @@
                 <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-green-600">Stok Aman</p>
                     <div class="flex items-baseline gap-2 mt-2">
-                        <span class="text-3xl font-extrabold text-gray-900">{{ $stokAman }}</span>
+                        <span id="kpi-stok-aman" class="text-3xl font-extrabold text-gray-900">{{ $stokAman }}</span>
                         <span class="text-xs font-medium text-gray-400">Item</span>
                     </div>
                 </div>
@@ -118,7 +118,7 @@
                 <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Perlu Belanja</p>
                     <div class="flex items-baseline gap-2 mt-2">
-                        <span class="text-3xl font-extrabold text-gray-900">{{ $perluBelanja }}</span>
+                        <span id="kpi-perlu-belanja" class="text-3xl font-extrabold text-gray-900">{{ $perluBelanja }}</span>
                         <span class="text-xs font-medium text-gray-400">Item</span>
                     </div>
                 </div>
@@ -126,7 +126,7 @@
                 <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-[#D21F2B]">Habis</p>
                     <div class="flex items-baseline gap-2 mt-2">
-                        <span class="text-3xl font-extrabold text-gray-900">{{ $stokHabis }}</span>
+                        <span id="kpi-stok-habis" class="text-3xl font-extrabold text-gray-900">{{ $stokHabis }}</span>
                         <span class="text-xs font-medium text-gray-400">Item</span>
                     </div>
                 </div>
@@ -209,30 +209,23 @@
                                     <td class="py-3.5 px-5">
                                         <div class="flex items-center justify-center gap-2">
                                             <!-- Tombol Kurang Stok -->
-                                            <form action="{{ route('dapur.stok.update', $item->id) }}" method="POST">
-                                                @csrf
-                                                @method('PATCH')
-                                                <input type="hidden" name="action" value="decrement">
-                                                <button type="submit" {{ $item->stock <= 0 ? 'disabled' : '' }}
-                                                        class="w-6 h-6 rounded-md bg-gray-100 hover:bg-red-100 hover:text-[#D21F2B] disabled:opacity-40 font-bold flex items-center justify-center transition">
-                                                    -
-                                                </button>
-                                            </form>
+                                            <button type="button"
+                                                    onclick="adjustStock({{ $item->id }}, 'decrement', this)"
+                                                    {{ $item->stock <= 0 ? 'disabled' : '' }}
+                                                    class="btn-decrement w-6 h-6 rounded-md bg-gray-100 hover:bg-red-100 hover:text-[#D21F2B] disabled:opacity-40 font-bold flex items-center justify-center transition">
+                                                -
+                                            </button>
 
-                                            <span class="w-12 text-center font-bold {{ $item->stock <= 0 ? 'text-[#D21F2B]' : 'text-gray-900' }}">
+                                            <span class="stock-value w-12 text-center font-bold {{ $item->stock <= 0 ? 'text-[#D21F2B]' : 'text-gray-900' }}">
                                                 {{ $item->stock <= 0 ? 'Habis' : $item->stock }}
                                             </span>
 
                                             <!-- Tombol Tambah Stok -->
-                                            <form action="{{ route('dapur.stok.update', $item->id) }}" method="POST">
-                                                @csrf
-                                                @method('PATCH')
-                                                <input type="hidden" name="action" value="increment">
-                                                <button type="submit"
-                                                        class="w-6 h-6 rounded-md bg-gray-100 hover:bg-green-100 hover:text-green-700 font-bold flex items-center justify-center transition">
-                                                    +
-                                                </button>
-                                            </form>
+                                            <button type="button"
+                                                    onclick="adjustStock({{ $item->id }}, 'increment', this)"
+                                                    class="btn-increment w-6 h-6 rounded-md bg-gray-100 hover:bg-green-100 hover:text-green-700 font-bold flex items-center justify-center transition">
+                                                +
+                                            </button>
                                         </div>
                                     </td>
                                     <td class="py-3.5 px-5 text-center text-gray-600">
@@ -240,15 +233,15 @@
                                     </td>
                                     <td class="py-3.5 px-5 text-center">
                                         @if ($item->status === 'habis')
-                                            <span class="inline-block px-4 py-1 rounded-md bg-[#D21F2B] text-white text-[11px] font-semibold">
+                                            <span class="status-badge inline-block px-4 py-1 rounded-md bg-[#D21F2B] text-white text-[11px] font-semibold">
                                                 habis
                                             </span>
                                         @elseif ($item->status === 'perlu_belanja')
-                                            <span class="inline-block px-3 py-1 rounded-md bg-amber-500 text-white text-[11px] font-semibold">
+                                            <span class="status-badge inline-block px-3 py-1 rounded-md bg-amber-500 text-white text-[11px] font-semibold">
                                                 perlu belanja
                                             </span>
                                         @else
-                                            <span class="inline-block px-4 py-1 rounded-md bg-[#1E7E34] text-white text-[11px] font-semibold">
+                                            <span class="status-badge inline-block px-4 py-1 rounded-md bg-[#1E7E34] text-white text-[11px] font-semibold">
                                                 aman
                                             </span>
                                         @endif
@@ -518,6 +511,64 @@
             if (toast) {
                 toast.classList.remove('hidden');
                 setTimeout(() => toast.classList.add('hidden'), 3000);
+            }
+        }
+
+        async function adjustStock(id, action, btn) {
+            const row = btn.closest('tr');
+            const decBtn = row.querySelector('.btn-decrement');
+            const incBtn = row.querySelector('.btn-increment');
+            decBtn.disabled = true;
+            incBtn.disabled = true;
+
+            try {
+                const response = await fetch(`/dapur/stok/${id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ action })
+                });
+
+                if (!response.ok) throw new Error('Gagal memperbarui stok');
+                const data = await response.json();
+
+                // Update angka stok & warna teks
+                const stockEl = row.querySelector('.stock-value');
+                stockEl.textContent = data.stock <= 0 ? 'Habis' : data.stock;
+                stockEl.className = 'stock-value w-12 text-center font-bold ' +
+                    (data.stock <= 0 ? 'text-[#D21F2B]' : 'text-gray-900');
+
+                // Update badge status & atribut filter baris
+                row.setAttribute('data-status', data.status);
+                const badgeEl = row.querySelector('.status-badge');
+                if (data.status === 'habis') {
+                    badgeEl.className = 'status-badge inline-block px-4 py-1 rounded-md bg-[#D21F2B] text-white text-[11px] font-semibold';
+                    badgeEl.textContent = 'habis';
+                } else if (data.status === 'perlu_belanja') {
+                    badgeEl.className = 'status-badge inline-block px-3 py-1 rounded-md bg-amber-500 text-white text-[11px] font-semibold';
+                    badgeEl.textContent = 'perlu belanja';
+                } else {
+                    badgeEl.className = 'status-badge inline-block px-4 py-1 rounded-md bg-[#1E7E34] text-white text-[11px] font-semibold';
+                    badgeEl.textContent = 'aman';
+                }
+
+                // Update 4 kartu KPI di atas
+                document.getElementById('kpi-total-jenis').textContent = data.totalJenis;
+                document.getElementById('kpi-stok-aman').textContent = data.stokAman;
+                document.getElementById('kpi-perlu-belanja').textContent = data.perluBelanja;
+                document.getElementById('kpi-stok-habis').textContent = data.stokHabis;
+
+                // Aktifkan kembali tombol & sesuaikan filter aktif
+                decBtn.disabled = data.stock <= 0;
+                incBtn.disabled = false;
+                filterStockTable();
+            } catch (err) {
+                console.error(err);
+                incBtn.disabled = false;
+                decBtn.disabled = false;
             }
         }
     </script>

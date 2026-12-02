@@ -76,6 +76,20 @@ class StokController extends Controller
             $ingredient->update(['stock' => $request->stock]);
         }
 
+        if ($request->expectsJson()) {
+            $ingredient->refresh();
+            $all = Ingredient::all();
+
+            return response()->json([
+                'stock'        => $ingredient->stock,
+                'status'       => $ingredient->status,
+                'totalJenis'   => $all->count(),
+                'stokAman'     => $all->filter(fn($i) => $i->status === 'aman')->count(),
+                'perluBelanja' => $all->filter(fn($i) => $i->status === 'perlu_belanja')->count(),
+                'stokHabis'    => $all->filter(fn($i) => $i->status === 'habis')->count(),
+            ]);
+        }
+
         return redirect()->route('dapur.stok')->with('success', 'Stok ' . $ingredient->name . ' berhasil diperbarui.');
     }
 
