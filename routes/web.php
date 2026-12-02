@@ -37,6 +37,24 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:owner')->prefix('owner')->group(function () {
         Route::get('/dashboard', [OwnerController::class, 'dashboard'])->name('owner.dashboard');
         Route::get('/dashboard/export', [OwnerController::class, 'exportLaporan'])->name('owner.export');
+
+        // Manajemen Menu & Kategori
+        Route::get('/menu', [OwnerController::class, 'menu'])->name('owner.menu');
+        Route::post('/menu', [OwnerController::class, 'storeMenu'])->name('owner.menu.store');
+        Route::put('/menu/{id}', [OwnerController::class, 'updateMenu'])->name('owner.menu.update');
+        Route::patch('/menu/{id}/toggle', [OwnerController::class, 'toggleMenuAvailability'])->name('owner.menu.toggle');
+        Route::delete('/menu/{id}', [OwnerController::class, 'destroyMenu'])->name('owner.menu.destroy');
+        Route::post('/category', [OwnerController::class, 'storeCategory'])->name('owner.category.store');
+
+        // Audit Transaksi & Pantauan Stok Dapur
+        Route::get('/monitoring', [OwnerController::class, 'monitoring'])->name('owner.monitoring');
+        Route::get('/monitoring/stok-export', [OwnerController::class, 'exportStok'])->name('owner.monitoring.stok.export');
+
+        // Manajemen Akun Staff
+        Route::get('/staff', [OwnerController::class, 'staff'])->name('owner.staff');
+        Route::post('/staff', [OwnerController::class, 'storeStaff'])->name('owner.staff.store');
+        Route::put('/staff/{id}', [OwnerController::class, 'updateStaff'])->name('owner.staff.update');
+        Route::delete('/staff/{id}', [OwnerController::class, 'destroyStaff'])->name('owner.staff.destroy');
     });
 
     // Grup Khusus Kasir
