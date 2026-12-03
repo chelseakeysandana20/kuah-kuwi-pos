@@ -64,6 +64,12 @@ class OwnerController extends Controller
         $prevPendapatanKotor = (clone $prevOrdersQuery)->sum($amountCol);
         $pendapatanGrowth    = $this->calculateGrowth($pendapatanKotor, $prevPendapatanKotor);
 
+        // TAMBAHKAN INI: Rincian Pendapatan Cash vs QRIS
+        $totalCash = (clone $ordersQuery)->whereRaw('LOWER(payment_method) = ?', ['cash'])->sum($amountCol);
+        $countCash = (clone $ordersQuery)->whereRaw('LOWER(payment_method) = ?', ['cash'])->count();
+        $totalQris = (clone $ordersQuery)->whereRaw('LOWER(payment_method) = ?', ['qris'])->sum($amountCol);
+        $countQris = (clone $ordersQuery)->whereRaw('LOWER(payment_method) = ?', ['qris'])->count();
+
         // 3. Total Pesanan (Item Terjual)
         $transactionIds     = (clone $ordersQuery)->pluck('id');
         $prevTransactionIds = (clone $prevOrdersQuery)->pluck('id');
@@ -124,6 +130,10 @@ class OwnerController extends Controller
             'notaGrowth',
             'pendapatanKotor',
             'pendapatanGrowth',
+            'totalCash',
+            'countCash',
+            'totalQris',
+            'countQris',
             'bestSeller',
             'topItems',
             'hourLabels',
@@ -340,6 +350,17 @@ class OwnerController extends Controller
             $trxQuery->whereDate('created_at', $request->date);
         }
 
+        if ($request->filled('date')) {
+            $trxQuery->whereDate('created_at', $request->date);
+        }
+
+        // Tambahkan di sini:
+        if ($request->filled('payment_method') && $request->payment_method !== 'all') {
+            $trxQuery->whereRaw('LOWER(payment_method) = ?', [strtolower($request->payment_method)]);
+        }
+
+        $transactions = $trxQuery->paginate(12)->withQueryString();
+
         $transactions = $trxQuery->paginate(12)->withQueryString();
 
         // Ringkasan Rekonsiliasi Hari Ini
@@ -351,6 +372,10 @@ class OwnerController extends Controller
         $rekapHariIni = [
             'total_nota'  => $todayPaid->count(),
             'total_omzet' => $todayPaid->sum('total_amount'),
+            'total_cash'  => $todayPaid->filter(fn($t) => strtolower($t->payment_method ?? 'cash') === 'cash')->sum('total_amount'),
+            'count_cash'  => $todayPaid->filter(fn($t) => strtolower($t->payment_method ?? 'cash') === 'cash')->count(),
+            'total_qris'  => $todayPaid->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->sum('total_amount'),
+            'count_qris'  => $todayPaid->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->count(),
             'open_ticket' => Transaction::whereIn('status', ['open', 'saved'])->count(),
         ];
 

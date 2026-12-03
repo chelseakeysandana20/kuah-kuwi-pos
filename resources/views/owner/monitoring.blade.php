@@ -55,12 +55,15 @@
                 <div class="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm">
                     <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Total Pemasukan Hari Ini</p>
                     <p class="text-xl font-extrabold text-gray-900 mt-0.5">Rp {{ number_format($rekapHariIni['total_omzet'], 0, ',', '.') }}</p>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-gray-100 text-[11px]">
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold">
+                            Cash: Rp {{ number_format($rekapHariIni['total_cash'] ?? 0, 0, ',', '.') }} ({{ $rekapHariIni['count_cash'] ?? 0 }}x)
+                        </span>
+                        <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-bold">
+                            QRIS: Rp {{ number_format($rekapHariIni['total_qris'] ?? 0, 0, ',', '.') }} ({{ $rekapHariIni['count_qris'] ?? 0 }}x)
+                        </span>
+                    </div>
                 </div>
-                <div class="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-amber-600">Open Ticket Belum Bayar</p>
-                    <p class="text-xl font-extrabold text-gray-900 mt-0.5">{{ $rekapHariIni['open_ticket'] }} <span class="text-xs font-medium text-gray-400">Tiket</span></p>
-                </div>
-            </div>
 
             <!-- Filter Pencarian Transaksi -->
             <form method="GET" action="{{ route('owner.monitoring') }}" class="bg-white p-3 rounded-2xl border border-gray-200 shadow-sm mb-3.5 flex flex-wrap items-center gap-2.5">
@@ -72,6 +75,13 @@
                     <option value="all" {{ request('status') === 'all' ? 'selected' : '' }}>Semua Status</option>
                     <option value="paid" {{ request('status') === 'paid' ? 'selected' : '' }}>Lunas (Paid)</option>
                     <option value="open" {{ request('status') === 'open' ? 'selected' : '' }}>Open Ticket</option>
+                </select>
+
+                <!-- TAMBAHKAN FILTER METODE PEMBAYARAN -->
+                <select name="payment_method" class="px-3.5 py-1.5 rounded-xl bg-gray-100 text-xs font-semibold text-gray-700 focus:outline-none">
+                    <option value="all" {{ request('payment_method') === 'all' ? 'selected' : '' }}>Semua Metode</option>
+                    <option value="cash" {{ request('payment_method') === 'cash' ? 'selected' : '' }}>Cash</option>
+                    <option value="qris" {{ request('payment_method') === 'qris' ? 'selected' : '' }}>QRIS</option>
                 </select>
 
                 <input type="date" name="date" value="{{ request('date') }}"
@@ -97,6 +107,7 @@
                                 <th class="py-3 px-4">WAKTU</th>
                                 <th class="py-3 px-4">MEJA / TIPE</th>
                                 <th class="py-3 px-4">KASIR</th>
+                                <th class="py-3 px-4">METODE</th>
                                 <th class="py-3 px-4">STATUS</th>
                                 <th class="py-3 px-4 text-right">TOTAL</th>
                                 <th class="py-3 px-4 text-center">DETAIL</th>
@@ -110,11 +121,13 @@
                                     <td class="py-3 px-4 font-semibold text-gray-700">{{ $trx->table_number ?? 'Bawa Pulang' }}</td>
                                     <td class="py-3 px-4 text-gray-600">{{ $trx->cashier->name ?? 'Kasir' }}</td>
                                     <td class="py-3 px-4">
-                                        @if (in_array($trx->status, ['open', 'saved']))
-                                            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px] uppercase">Open Ticket</span>
-                                        @else
-                                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px] uppercase">Lunas</span>
-                                        @endif
+                                     @if (in_array($trx->status, ['open', 'saved']) && empty($trx->payment_method))
+                                         <span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 font-bold text-[10px] uppercase">-</span>
+                                     @elseif (strtolower($trx->payment_method ?? 'cash') === 'qris')
+                                         <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold text-[10px] uppercase">QRIS</span>
+                                     @else
+                                         <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px] uppercase">CASH</span>
+                                     @endif
                                     </td>
                                     <td class="py-3 px-4 text-right font-extrabold text-[#D21F2B]">
                                         Rp {{ number_format($trx->total_amount, 0, ',', '.') }}
@@ -258,6 +271,11 @@
 
         <div id="modal-trx-items" class="space-y-2 max-h-60 overflow-y-auto pr-1 mb-4"></div>
 
+        <div class="border-t border-dashed border-gray-200 pt-3 flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-gray-500">Metode Pembayaran</span>
+            <span id="modal-trx-method" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-gray-100 text-gray-700">-</span>
+        </div>
+
         <div class="border-t border-dashed border-gray-200 pt-3 flex items-center justify-between mb-4">
             <span class="text-xs font-bold text-gray-600">Total Pembayaran</span>
             <span id="modal-trx-total" class="text-base font-extrabold text-[#D21F2B]">Rp 0</span>
@@ -340,6 +358,19 @@
                 </div>
             `;
         });
+
+        const methodEl = document.getElementById('modal-trx-method');
+            const isOpenTicket = ['open', 'saved'].includes(trx.status) && !trx.payment_method;
+            if (isOpenTicket) {
+                methodEl.textContent = 'Belum Bayar';
+                methodEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-amber-100 text-amber-700';
+            } else if ((trx.payment_method || 'cash').toLowerCase() === 'qris') {
+                methodEl.textContent = 'QRIS';
+                methodEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-sky-100 text-sky-700';
+            } else {
+                methodEl.textContent = 'CASH';
+                methodEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-emerald-100 text-emerald-700';
+            }
 
         document.getElementById('modal-trx-total').textContent = 'Rp ' + Number(trx.total_amount).toLocaleString('id-ID');
         document.getElementById('modal-trx-struk-link').href = `/kasir/struk/${trx.id}`;

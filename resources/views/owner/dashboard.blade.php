@@ -137,7 +137,7 @@
                 </div>
             </div>
 
-            <!-- Pendapatan Kotor + Target Harian -->
+            <!-- Pendapatan Kotor + Rincian Cash/QRIS + Target Harian -->
             <div class="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between">
                 <div class="flex items-start justify-between">
                     <div>
@@ -148,7 +148,31 @@
                         Rp
                     </div>
                 </div>
-                <div class="mt-1.5">
+
+                <!-- Rincian Nominal Cash & QRIS -->
+                <div class="grid grid-cols-2 gap-1.5 my-2 pt-2 border-t border-gray-100">
+                    <div class="bg-emerald-50/70 border border-emerald-100 rounded-lg px-2 py-1">
+                        <div class="flex items-center justify-between text-[9px] font-bold text-emerald-700">
+                            <span>CASH</span>
+                            <span>{{ $countCash ?? 0 }}x</span>
+                        </div>
+                        <p class="text-[11px] font-extrabold text-emerald-900 truncate">
+                            Rp{{ number_format($totalCash ?? 0, 0, ',', '.') }}
+                        </p>
+                    </div>
+
+                    <div class="bg-sky-50/70 border border-sky-100 rounded-lg px-2 py-1">
+                        <div class="flex items-center justify-between text-[9px] font-bold text-sky-700">
+                            <span>QRIS</span>
+                            <span>{{ $countQris ?? 0 }}x</span>
+                        </div>
+                        <p class="text-[11px] font-extrabold text-sky-900 truncate">
+                            Rp{{ number_format($totalQris ?? 0, 0, ',', '.') }}
+                        </p>
+                    </div>
+                </div>
+
+                <div>
                     <div class="flex items-center justify-between text-[10px] font-semibold text-gray-500 mb-0.5">
                         <span>Target Harian</span>
                         <span id="target-percent-label" class="text-[#D21F2B] font-bold">0%</span>
