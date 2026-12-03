@@ -728,7 +728,7 @@
                     if (labelElement) labelElement.value = '';
                     
                     if (data.transaction_id) {
-                        window.open('/kasir/struk/' + data.transaction_id, '_blank');
+                        window.location.href = '/kasir/struk/' + data.transaction_id;
                     }
                 } else {
                     showCustomToast('Gagal: ' + data.message);

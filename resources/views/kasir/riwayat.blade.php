@@ -161,7 +161,7 @@
                     <span id="detail-total" class="text-[#D21F2B]">Rp 0</span>
                 </div>
                 
-                <a id="btn-print-struk" href="#" target="_blank" class="block text-center bg-[#D21F2B] hover:bg-[#b51924] text-white font-bold py-3 rounded-xl transition shadow-md text-sm">
+                <a id="btn-print-struk" href="#" class="block text-center ...">
                     Cetak Struk Ulang
                 </a>
             </div>
