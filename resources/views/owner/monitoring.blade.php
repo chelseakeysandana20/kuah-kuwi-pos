@@ -52,6 +52,7 @@
                     <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Nota Lunas Hari Ini</p>
                     <p class="text-xl font-extrabold text-gray-900 mt-0.5">{{ $rekapHariIni['total_nota'] }} <span class="text-xs font-medium text-gray-400">Nota</span></p>
                 </div>
+
                 <div class="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm">
                     <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Total Pemasukan Hari Ini</p>
                     <p class="text-xl font-extrabold text-gray-900 mt-0.5">Rp {{ number_format($rekapHariIni['total_omzet'], 0, ',', '.') }}</p>
@@ -64,6 +65,12 @@
                         </span>
                     </div>
                 </div>
+
+                <div class="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-amber-600">Open Ticket Belum Bayar</p>
+                    <p class="text-xl font-extrabold text-gray-900 mt-0.5">{{ $rekapHariIni['open_ticket'] }} <span class="text-xs font-medium text-gray-400">Tiket</span></p>
+                </div>
+            </div>
 
             <!-- Filter Pencarian Transaksi -->
             <form method="GET" action="{{ route('owner.monitoring') }}" class="bg-white p-3 rounded-2xl border border-gray-200 shadow-sm mb-3.5 flex flex-wrap items-center gap-2.5">
