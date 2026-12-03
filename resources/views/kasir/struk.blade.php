@@ -193,10 +193,6 @@
     </div>
 
     <script>
-        window.addEventListener('load', () => {
-            window.print();
-        });
-
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === 'Escape') {
                 e.preventDefault();
