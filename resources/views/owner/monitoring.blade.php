@@ -128,13 +128,20 @@
                                     <td class="py-3 px-4 font-semibold text-gray-700">{{ $trx->table_number ?? 'Bawa Pulang' }}</td>
                                     <td class="py-3 px-4 text-gray-600">{{ $trx->cashier->name ?? 'Kasir' }}</td>
                                     <td class="py-3 px-4">
-                                     @if (in_array($trx->status, ['open', 'saved']) && empty($trx->payment_method))
-                                         <span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 font-bold text-[10px] uppercase">-</span>
-                                     @elseif (strtolower($trx->payment_method ?? 'cash') === 'qris')
-                                         <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold text-[10px] uppercase">QRIS</span>
-                                     @else
-                                         <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px] uppercase">CASH</span>
-                                     @endif
+                                        @if (in_array($trx->status, ['open', 'saved']) && empty($trx->payment_method))
+                                            <span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 font-bold text-[10px] uppercase">-</span>
+                                        @elseif (strtolower($trx->payment_method ?? 'cash') === 'qris')
+                                            <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold text-[10px] uppercase">QRIS</span>
+                                        @else
+                                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px] uppercase">CASH</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        @if (in_array($trx->status, ['open', 'saved']))
+                                            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px] uppercase">Open Ticket</span>
+                                        @else
+                                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px] uppercase">Lunas</span>
+                                        @endif
                                     </td>
                                     <td class="py-3 px-4 text-right font-extrabold text-[#D21F2B]">
                                         Rp {{ number_format($trx->total_amount, 0, ',', '.') }}
@@ -148,7 +155,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="py-10 text-center text-gray-400 italic">Tidak ada data transaksi yang sesuai.</td>
+                                    <td colspan="8" class="py-10 text-center text-gray-400 italic">Tidak ada data transaksi yang sesuai.</td>
                                 </tr>
                             @endforelse
                         </tbody>
