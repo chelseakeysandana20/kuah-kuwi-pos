@@ -10,7 +10,7 @@
     <!-- Fallback CDN Tailwind jika vite belum dijalankan -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>body { font-family: 'Poppins', sans-serif; }</style>
-<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg?v=2') }}">
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=5">
 </head>
 <body class="bg-[#D21F2B] h-screen w-screen flex items-center justify-center overflow-hidden">
     

@@ -11,7 +11,7 @@
     <style>
         body { font-family: 'Poppins', sans-serif; }
     </style>
-<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg?v=2') }}">
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=5">
 </head>
 <body class="bg-[#F8F9FA] h-screen flex flex-col overflow-hidden text-gray-800">
 
@@ -403,7 +403,7 @@
                         .center { text-align: center; }
                         .banner { background: #111; color: #fff; text-align: center; font-weight: bold; padding: 6px; margin: 10px 0; font-size: 12px; }
                     </style>
-                <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg?v=2') }}">
+                <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=5">
 </head>
                 <body>
                     <div class="center">

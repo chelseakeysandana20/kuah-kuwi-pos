@@ -9,7 +9,7 @@
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
     </style>
-<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg?v=2') }}">
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=5">
 </head>
 <body class="bg-[#F8F9FA] text-gray-800 antialiased min-h-screen flex flex-col">
 
