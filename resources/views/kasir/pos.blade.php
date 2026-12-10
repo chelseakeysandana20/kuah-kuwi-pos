@@ -82,16 +82,20 @@
                             @foreach ($categories as $cat)
                                 @php
                                     $isActive = ($categoryId == $cat->id);
+                                    $isAddOn  = in_array(strtolower(trim($cat->name)), ['add on', 'add-on', 'addon']);
                                 @endphp
                                 <button type="button"
                                         onclick="filterCategory('{{ $cat->id }}', this)"
                                         data-cat-id="{{ $cat->id }}"
-                                        class="category-btn flex items-center gap-2 px-4 py-2 rounded-full text-xs border transition-all duration-200 cursor-pointer {{ $isActive ? 'bg-[#D21F2B] text-white border-[#D21F2B] font-bold shadow-sm' : 'bg-white text-gray-600 border-gray-200 font-semibold hover:border-[#D21F2B] hover:text-[#D21F2B]' }}">
+                                        data-is-addon="{{ $isAddOn ? '1' : '0' }}"
+                                        class="category-btn flex items-center gap-1.5 px-4 py-2 rounded-full text-xs border transition-all duration-200 cursor-pointer {{ $isActive ? 'bg-[#D21F2B] text-white border-[#D21F2B] font-bold shadow-sm' : ($isAddOn ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold hover:border-[#D21F2B] hover:text-[#D21F2B]' : 'bg-white text-gray-600 border-gray-200 font-semibold hover:border-[#D21F2B] hover:text-[#D21F2B]') }}">
+                                    @if($isAddOn)
+                                        <span class="text-sm leading-none">+</span>
+                                    @endif
                                     <span>{{ $cat->name }}</span>
                                 </button>
                             @endforeach
                         </div>
-                    </div>
 
                     @if(isset($habisIngredients) && $habisIngredients->isNotEmpty())
                         <div id="stock-alert-banner" class="mb-5 bg-red-50 border border-red-200 rounded-2xl px-4 py-3 flex items-start justify-between gap-3 shadow-sm">
@@ -998,12 +1002,18 @@
             activeCategoryId = String(catId);
 
             document.querySelectorAll('.category-btn').forEach(btn => {
+                const isAddon = btn.getAttribute('data-is-addon') === '1';
                 btn.classList.remove('bg-[#D21F2B]', 'text-white', 'border-[#D21F2B]', 'font-bold', 'shadow-sm');
-                btn.classList.add('bg-white', 'text-gray-600', 'border-gray-200', 'font-semibold', 'hover:border-[#D21F2B]', 'hover:text-[#D21F2B]');
+
+                if (isAddon) {
+                    btn.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-300', 'font-bold', 'hover:border-[#D21F2B]', 'hover:text-[#D21F2B]');
+                } else {
+                    btn.classList.add('bg-white', 'text-gray-600', 'border-gray-200', 'font-semibold', 'hover:border-[#D21F2B]', 'hover:text-[#D21F2B]');
+                }
             });
 
             if (clickedBtn) {
-                clickedBtn.classList.remove('bg-white', 'text-gray-600', 'border-gray-200', 'font-semibold', 'hover:border-[#D21F2B]', 'hover:text-[#D21F2B]');
+                clickedBtn.classList.remove('bg-white', 'bg-amber-50', 'text-gray-600', 'text-amber-800', 'border-gray-200', 'border-amber-300', 'font-semibold', 'hover:border-[#D21F2B]', 'hover:text-[#D21F2B]');
                 clickedBtn.classList.add('bg-[#D21F2B]', 'text-white', 'border-[#D21F2B]', 'font-bold', 'shadow-sm');
             }
 
