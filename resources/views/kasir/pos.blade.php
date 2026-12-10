@@ -997,33 +997,32 @@
         function filterCategory(catId, clickedBtn) {
             activeCategoryId = String(catId);
 
-            // Reset semua tombol kategori ke transparan (teks putih pudar)
             document.querySelectorAll('.category-btn').forEach(btn => {
-                btn.classList.remove('bg-[#D21F2B]', 'bg-white', 'text-white', 'text-gray-700', 'border-gray-200', 'border-[#D21F2B]', 'font-bold', 'shadow-lg', 'translate-x-1.5');
-                btn.classList.add('text-white/75', 'font-medium', 'hover:text-white', 'hover:bg-white/10');
+                btn.classList.remove('bg-[#D21F2B]', 'text-white', 'border-[#D21F2B]', 'font-bold', 'shadow-sm');
+                btn.classList.add('bg-white', 'text-gray-600', 'border-gray-200', 'font-semibold', 'hover:border-[#D21F2B]', 'hover:text-[#D21F2B]');
             });
 
-            // Beri warna merah (#D21F2B) dan geser kanan pada tombol yang diklik
             if (clickedBtn) {
-                clickedBtn.classList.remove('text-white/75', 'font-medium', 'hover:text-white', 'hover:bg-white/10', 'bg-white', 'text-gray-700', 'border-gray-200');
-                clickedBtn.classList.add('bg-[#D21F2B]', 'text-white', 'font-bold', 'shadow-lg', 'translate-x-1.5');
+                clickedBtn.classList.remove('bg-white', 'text-gray-600', 'border-gray-200', 'font-semibold', 'hover:border-[#D21F2B]', 'hover:text-[#D21F2B]');
+                clickedBtn.classList.add('bg-[#D21F2B]', 'text-white', 'border-[#D21F2B]', 'font-bold', 'shadow-sm');
             }
 
-            // Reset kolom pencarian & tampilkan kartu menu sesuai kategori
-            const searchEl = document.getElementById('search-menu');
-            if (searchEl) searchEl.value = '';
-
             const menuItems = document.querySelectorAll('.menu-item');
+            let visibleCount = 0;
+
             menuItems.forEach(item => {
                 if (item.getAttribute('data-category') === activeCategoryId) {
                     item.classList.remove('hidden');
+                    visibleCount++;
                 } else {
                     item.classList.add('hidden');
                 }
             });
 
             const emptyMsg = document.getElementById('empty-search-msg');
-            if (emptyMsg) emptyMsg.classList.add('hidden');
+            if (emptyMsg) {
+                emptyMsg.classList.toggle('hidden', visibleCount > 0);
+            }
         }
     </script>
 </body>
