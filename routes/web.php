@@ -78,6 +78,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:staff_dapur')->prefix('dapur')->group(function () {
         Route::get('/stok', [StokController::class, 'index'])->name('dapur.stok');
         Route::post('/stok/update', [StokController::class, 'bulkUpdate'])->name('stok.bulk-update');
+        Route::put('/stok/ingredient/{id}', [StokController::class, 'updateIngredient'])->name('dapur.ingredient.update');
+        Route::delete('/stok/ingredient/{id}', [StokController::class, 'destroyIngredient'])->name('dapur.ingredient.destroy');
         Route::get('/riwayat', [StokController::class, 'riwayat'])->name('dapur.riwayat');
     });
 });

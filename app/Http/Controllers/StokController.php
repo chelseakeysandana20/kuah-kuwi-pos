@@ -151,4 +151,28 @@ class StokController extends Controller
 
         return back()->with('success', 'Bahan baru untuk perubahan menu berhasil ditambahkan.');
     }
+
+    public function updateIngredient(Request $request, $id)
+    {
+        $ingredient = Ingredient::findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:100|unique:ingredients,name,' . $ingredient->id,
+        ]);
+
+        $ingredient->update([
+            'name' => trim($validated['name']),
+        ]);
+
+        return back()->with('success', 'Nama bahan berhasil diperbarui menjadi "' . $ingredient->name . '".');
+    }
+
+    public function destroyIngredient($id)
+    {
+        $ingredient = Ingredient::findOrFail($id);
+        $name = $ingredient->name;
+        $ingredient->delete();
+
+        return back()->with('success', 'Bahan "' . $name . '" berhasil dihapus dari daftar.');
+    }
 }
