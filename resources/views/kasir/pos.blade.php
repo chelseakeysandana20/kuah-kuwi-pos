@@ -96,6 +96,7 @@
                                 </button>
                             @endforeach
                         </div>
+                    </div>
 
                     @if(isset($habisIngredients) && $habisIngredients->isNotEmpty())
                         <div id="stock-alert-banner" class="mb-5 bg-red-50 border border-red-200 rounded-2xl px-4 py-3 flex items-start justify-between gap-3 shadow-sm">
