@@ -192,6 +192,23 @@
                 </div>
             </div>
 
+            <!-- Tambah Bahan Khusus Menu Baru & Tombol Report Matriks -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+                <form action="{{ route('owner.ingredients.store') }}" method="POST" class="flex flex-wrap items-center gap-2 bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm">
+                    @csrf
+                    <span class="text-xs font-extrabold text-gray-700 mr-1">Tambah Bahan (Khusus Menu Baru):</span>
+                    <input type="text" name="name" required placeholder="Nama bahan baru..." class="border border-gray-300 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#D21F2B]">
+                    <input type="text" name="current_qty" required placeholder="Jumlah awal (misal: 2 / ada)" class="border border-gray-300 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#D21F2B]">
+                    <button type="submit" class="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-[#D21F2B] text-white hover:bg-red-700 transition cursor-pointer">
+                        + Tambah ke Daftar Tetap
+                    </button>
+                </form>
+
+                <a href="{{ route('stok.report') }}" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-gray-900 text-white hover:bg-gray-800 transition">
+                    Lihat Report Matriks Stok
+                </a>
+            </div>
+
             <!-- Filter Instan Stok & Ekspor -->
             <div class="bg-white p-3 rounded-2xl border border-gray-200 shadow-sm mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
                 <div class="flex flex-wrap items-center gap-2.5 flex-1">

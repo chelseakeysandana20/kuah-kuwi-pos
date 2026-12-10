@@ -2,30 +2,89 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Ingredient;
+use App\Models\IngredientStockLog;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class IngredientSeeder extends Seeder
 {
     public function run(): void
     {
-        Ingredient::truncate();
-
         $items = [
-            ['sku' => 'BHN-001', 'name' => 'Kulit Gyoza', 'category' => 'Dapur Dalam', 'stock' => 12, 'min_stock' => 5, 'unit' => 'Bungkus'],
-            ['sku' => 'BHN-002', 'name' => 'Kulit Pangsit', 'category' => 'Dapur Dalam', 'stock' => 26, 'min_stock' => 5, 'unit' => 'Bungkus'],
-            ['sku' => 'BHN-003', 'name' => 'Cabe Kriting', 'category' => 'Bumbu & Sayur', 'stock' => 6, 'min_stock' => 5, 'unit' => 'Bungkus'],
-            ['sku' => 'BHN-004', 'name' => 'Bawang Merah', 'category' => 'Bumbu & Sayur', 'stock' => 0, 'min_stock' => 10, 'unit' => 'Buah'],
-            ['sku' => 'BHN-005', 'name' => 'Bawang Putih', 'category' => 'Bumbu & Sayur', 'stock' => 30, 'min_stock' => 10, 'unit' => 'Buah'],
-            ['sku' => 'BHN-006', 'name' => 'Bawang Bombay', 'category' => 'Bumbu & Sayur', 'stock' => 8, 'min_stock' => 5, 'unit' => 'Buah'],
-            ['sku' => 'BHN-007', 'name' => 'Bawang Pre', 'category' => 'Bumbu & Sayur', 'stock' => 4, 'min_stock' => 5, 'unit' => 'Ikat'],
-            ['sku' => 'BHN-008', 'name' => 'Tepung Sagu', 'category' => 'Dapur Dalam', 'stock' => 10, 'min_stock' => 3, 'unit' => 'Bungkus'],
-            ['sku' => 'BHN-009', 'name' => 'Mie Basah Kuah Kuwi', 'category' => 'Dapur Dalam', 'stock' => 45, 'min_stock' => 15, 'unit' => 'Porsi'],
-            ['sku' => 'BHN-010', 'name' => 'Daging Ayam Giling', 'category' => 'Frozen & Olahan', 'stock' => 3, 'min_stock' => 5, 'unit' => 'Kg'],
+            ['kulit gyoza', '3'],
+            ['kulit pangsit', '0'],
+            ['cabe keriting', '2'],
+            ['bawang merah', 'ada'],
+            ['bawang putih', 'ada'],
+            ['bawang bombay', '0'],
+            ['bawang pre', '0'],
+            ['tepung sagu', '0'],
+            ['tepung tapioka', '0'],
+            ['garam', '1'],
+            ['lada', '2'],
+            ['saus tiram', '0'],
+            ['minyak wijen', '2'],
+            ['minyak goreng', '1'],
+            ['minyak sunco/tropical', '1'],
+            ['saus raja rasa', '0'],
+            ['royco ayam', 'sapi 0 ayam 0'],
+            ['totole', '0'],
+            ['cabe kering', '0'],
+            ['kayu manis', '1'],
+            ['bunga lawang', '0'],
+            ['sabun cuci piring', '2'],
+            ['sabun tangan', '2'],
+            ['macaroni mentah', '0'],
+            ['spaghetti mentah', '0'],
+            ['kardus kecil', '0'],
+            ['kardus mie', '0'],
+            ['baterai AA', '3'],
+            ['baterai AAA', '4'],
+            ['sarung tangan', '1'],
+            ['margarin', '4'],
+            ['saus mc lewis', '24'],
+            ['saus inggris', '0'],
+            ['saus teriyaki', '0'],
+            ['saus lada hitam', '0'],
+            ['mamayo', '1'],
+            ['del monte pedas', '2'],
+            ['del monte tomat', '1'],
+            ['kewpie mentai', '0'],
+            ['teh celup', '3'],
+            ['cairan cling', '0'],
+            ['wipol', '2'],
+            ['busa', '2'],
+            ['kapulaga', '1'],
+            ['terasi', 'ada'],
+            ['rawit', '0'],
+            ['vixal', '1'],
         ];
 
-        foreach ($items as $item) {
-            Ingredient::create($item);
+        Schema::disableForeignKeyConstraints();
+        IngredientStockLog::truncate();
+        Ingredient::truncate();
+        Schema::enableForeignKeyConstraints();
+
+        $today = now()->toDateString();
+
+        foreach ($items as $index => [$name, $qty]) {
+            $status = Ingredient::resolveStatusFromQty($qty);
+
+            $ingredient = Ingredient::create([
+                'name'            => $name,
+                'current_qty'     => $qty,
+                'status'          => $status,
+                'last_checked_at' => $today,
+                'sort_order'      => $index + 1,
+            ]);
+
+            IngredientStockLog::create([
+                'ingredient_id' => $ingredient->id,
+                'recorded_date' => $today,
+                'qty_text'      => $qty,
+                'status'        => $status,
+            ]);
         }
     }
 }

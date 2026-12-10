@@ -2,236 +2,153 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Ingredient;
-use App\Models\Transaction;
-use Illuminate\Support\Facades\Auth;
+use App\Models\IngredientStockLog;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class StokController extends Controller
 {
     public function index(Request $request)
     {
-        $allIngredients = Ingredient::orderBy('id', 'asc')->get();
+        $selectedDate = $request->input('date', now()->toDateString());
+        $ingredients  = Ingredient::orderBy('sort_order')->orderBy('id')->get();
+        $logsByDate   = IngredientStockLog::whereDate('recorded_date', $selectedDate)
+            ->get()
+            ->keyBy('ingredient_id');
 
-        // Hitung 4 Kartu KPI dari seluruh data
-        $totalJenis   = $allIngredients->count();
-        $stokAman     = $allIngredients->filter(fn($i) => $i->status === 'aman')->count();
-        $perluBelanja = $allIngredients->filter(fn($i) => $i->status === 'perlu_belanja')->count();
-        $stokHabis    = $allIngredients->filter(fn($i) => $i->status === 'habis')->count();
-
-        // Daftar kategori unik untuk dropdown filter
-        $categories = $allIngredients->pluck('category')->unique()->values();
-
-        // Terapkan filter pencarian, kategori, dan status
-        $ingredients = $allIngredients;
-
-        return view('dapur.stok', compact(
-            'ingredients',
-            'totalJenis',
-            'stokAman',
-            'perluBelanja',
-            'stokHabis',
-            'categories'
-        ));
+        return view('dapur.stok', [
+            'ingredients'       => $ingredients,
+            'selectedDate'      => $selectedDate,
+            'logsByDate'        => $logsByDate,
+            'amanCount'         => $ingredients->where('status', 'aman')->count(),
+            'perluBelanjaCount' => $ingredients->where('status', 'perlu_belanja')->count(),
+            'habisCount'        => $ingredients->where('status', 'habis')->count(),
+        ]);
     }
 
-    public function store(Request $request)
+    public function bulkUpdate(Request $request)
     {
-        $request->validate([
-            'name'      => 'required|string|max:255',
-            'category'  => 'required|string|max:100',
-            'stock'     => 'required|integer|min:0',
-            'min_stock' => 'required|integer|min:0',
-            'unit'      => 'required|string|max:50',
+        $validated = $request->validate([
+            'recorded_date'          => 'required|date',
+            'items'                  => 'required|array',
+            'items.*.qty_text'       => 'nullable|string|max:50',
+            'items.*.status'         => 'required|in:aman,perlu_belanja,habis',
         ]);
 
-        $nextId = (Ingredient::max('id') ?? 0) + 1;
-        $sku = $request->sku ?: 'BHN-' . str_pad($nextId, 3, '0', STR_PAD_LEFT);
+        $recordedDate = $validated['recorded_date'];
 
-        Ingredient::create([
-            'sku'       => $sku,
-            'name'      => $request->name,
-            'category'  => $request->category,
-            'stock'     => $request->stock,
-            'min_stock' => $request->min_stock,
-            'unit'      => $request->unit,
-        ]);
-
-        return redirect()->route('dapur.stok')->with('success', 'Bahan baku berhasil ditambahkan.');
-    }
-
-    public function updateStock(Request $request, $id)
-    {
-        $ingredient = Ingredient::findOrFail($id);
-
-        if ($request->has('action')) {
-            if ($request->action === 'increment') {
-                $ingredient->increment('stock');
-            } elseif ($request->action === 'decrement' && $ingredient->stock > 0) {
-                $ingredient->decrement('stock');
+        foreach ($validated['items'] as $ingredientId => $row) {
+            $ingredient = Ingredient::find($ingredientId);
+            if (!$ingredient) {
+                continue;
             }
-        } elseif ($request->filled('stock')) {
-            $request->validate(['stock' => 'required|integer|min:0']);
-            $ingredient->update(['stock' => $request->stock]);
+
+            $qtyText = trim((string) ($row['qty_text'] ?? ''));
+            if ($qtyText === '') {
+                $qtyText = $ingredient->current_qty ?? '0';
+            }
+
+            $status = $row['status'];
+
+            IngredientStockLog::updateOrCreate(
+                [
+                    'ingredient_id' => $ingredient->id,
+                    'recorded_date' => $recordedDate,
+                ],
+                [
+                    'qty_text'   => $qtyText,
+                    'status'     => $status,
+                    'updated_by' => auth()->id(),
+                ]
+            );
+
+            $latestDate = $ingredient->last_checked_at?->toDateString();
+            if (!$latestDate || $recordedDate >= $latestDate) {
+                $ingredient->update([
+                    'current_qty'     => $qtyText,
+                    'status'          => $status,
+                    'last_checked_at' => $recordedDate,
+                ]);
+            }
         }
 
-        if ($request->expectsJson()) {
-            $ingredient->refresh();
-            $all = Ingredient::all();
+        return redirect()
+            ->route('dapur.stok', ['date' => $recordedDate])
+            ->with('success', 'Stock opname tanggal ' . Carbon::parse($recordedDate)->format('d/m/Y') . ' berhasil disimpan.');
+    }
 
-            return response()->json([
-                'stock'        => $ingredient->stock,
-                'status'       => $ingredient->status,
-                'totalJenis'   => $all->count(),
-                'stokAman'     => $all->filter(fn($i) => $i->status === 'aman')->count(),
-                'perluBelanja' => $all->filter(fn($i) => $i->status === 'perlu_belanja')->count(),
-                'stokHabis'    => $all->filter(fn($i) => $i->status === 'habis')->count(),
+    public function report(Request $request)
+    {
+        $monthInput  = $request->input('month', now()->format('Y-m'));
+        $startOfMonth = Carbon::createFromFormat('Y-m', $monthInput)->startOfMonth();
+        $endOfMonth   = $startOfMonth->copy()->endOfMonth();
+
+        $ingredients = Ingredient::orderBy('sort_order')->orderBy('id')->get();
+
+        $logs = IngredientStockLog::whereBetween('recorded_date', [
+                $startOfMonth->toDateString(),
+                $endOfMonth->toDateString(),
+            ])
+            ->orderBy('recorded_date')
+            ->get();
+
+        $dates = $logs->pluck('recorded_date')
+            ->map(fn ($d) => Carbon::parse($d)->toDateString())
+            ->unique()
+            ->values();
+
+        $matrix = [];
+        foreach ($logs as $log) {
+            $dateKey = Carbon::parse($log->recorded_date)->toDateString();
+            $matrix[$log->ingredient_id][$dateKey] = $log;
+        }
+
+        if ($request->input('export') === 'excel') {
+            $filename = 'STOCK_OPNAME_DAPUR_' . $startOfMonth->format('Y_m') . '.xls';
+            return response()->streamDownload(function () use ($ingredients, $dates, $matrix, $startOfMonth) {
+                echo view('stok.report-excel', compact('ingredients', 'dates', 'matrix', 'startOfMonth'))->render();
+            }, $filename, [
+                'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
             ]);
         }
 
-        return redirect()->route('dapur.stok')->with('success', 'Stok ' . $ingredient->name . ' berhasil diperbarui.');
+        return view('stok.report', [
+            'ingredients' => $ingredients,
+            'dates'       => $dates,
+            'matrix'      => $matrix,
+            'monthInput'  => $monthInput,
+            'monthLabel'  => $startOfMonth->translatedFormat('F Y'),
+        ]);
     }
 
-    public function export()
+    public function storeIngredient(Request $request)
     {
-        $wibTz = 'Asia/Jakarta';
-        $now   = Carbon::now($wibTz);
+        $validated = $request->validate([
+            'name'        => 'required|string|max:100|unique:ingredients,name',
+            'current_qty' => 'required|string|max:50',
+        ]);
 
-        $bulanIndo = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-        ];
+        $status    = Ingredient::resolveStatusFromQty($validated['current_qty']);
+        $nextOrder = (int) Ingredient::max('sort_order') + 1;
+        $today     = now()->toDateString();
 
-        $ingredients = Ingredient::orderBy('id', 'asc')->get();
+        $ingredient = Ingredient::create([
+            'name'            => strtolower(trim($validated['name'])),
+            'current_qty'     => trim($validated['current_qty']),
+            'status'          => $status,
+            'last_checked_at' => $today,
+            'sort_order'      => $nextOrder,
+        ]);
 
-        // Ringkasan status stok (selaras dengan 4 kartu KPI di halaman Dapur)
-        $totalJenis   = $ingredients->count();
-        $stokAman     = $ingredients->filter(fn($i) => $i->status === 'aman')->count();
-        $perluBelanja = $ingredients->filter(fn($i) => $i->status === 'perlu_belanja')->count();
-        $stokHabis    = $ingredients->filter(fn($i) => $i->status === 'habis')->count();
+        IngredientStockLog::create([
+            'ingredient_id' => $ingredient->id,
+            'recorded_date' => $today,
+            'qty_text'      => $ingredient->current_qty,
+            'status'        => $status,
+            'updated_by'    => auth()->id(),
+        ]);
 
-        $tanggalLaporan = $now->format('d') . ' ' . $bulanIndo[$now->month] . ' ' . $now->format('Y');
-        $staffName      = Auth::user()->name ?? 'Staff Dapur';
-        $filename       = 'laporan-stok-dapur-kuahkuwi-' . $now->format('Ymd') . '.csv';
-
-        $headers = [
-            "Content-Type"        => "text/csv; charset=UTF-8",
-            "Content-Disposition" => "attachment; filename=\"$filename\"",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
-        ];
-
-        $callback = function () use (
-            $ingredients, $tanggalLaporan, $staffName, $now,
-            $totalJenis, $stokAman, $perluBelanja, $stokHabis
-        ) {
-            $file = fopen('php://output', 'w');
-
-            // UTF-8 BOM & pemisah titik koma (;) agar Excel otomatis memisahkan kolom
-            fwrite($file, "\xEF\xBB\xBF");
-            $sep = ';';
-
-            // Blok Ringkasan Laporan Stok Dapur
-            fputcsv($file, ['LAPORAN STOK BAHAN DAPUR KUAH KUWI'], $sep);
-            fputcsv($file, ['Tanggal Laporan', $tanggalLaporan], $sep);
-            fputcsv($file, ['Staff Bertugas', $staffName], $sep);
-            fputcsv($file, ['Waktu Unduh', $now->format('d-m-Y H:i') . ' WIB'], $sep);
-            fputcsv($file, ['Total Jenis Bahan', $totalJenis], $sep);
-            fputcsv($file, ['Stok Aman', $stokAman], $sep);
-            fputcsv($file, ['Perlu Belanja', $perluBelanja], $sep);
-            fputcsv($file, ['Stok Habis', $stokHabis], $sep);
-            fputcsv($file, [], $sep);
-
-            // Header Tabel Utama
-            fputcsv($file, [
-                'No',
-                'SKU',
-                'Nama Produk / Bahan',
-                'Kategori',
-                'Stok Saat Ini',
-                'Batas Minimum',
-                'Satuan',
-                'Status',
-            ], $sep);
-
-            foreach ($ingredients as $index => $item) {
-                $statusLabel = match ($item->status) {
-                    'habis'         => 'Habis',
-                    'perlu_belanja' => 'Perlu Belanja',
-                    default         => 'Aman',
-                };
-
-                fputcsv($file, [
-                    $index + 1,
-                    $item->sku ?? '-',
-                    $item->name,
-                    $item->category,
-                    $item->stock,
-                    $item->min_stock ?? 0,
-                    $item->unit,
-                    $statusLabel,
-                ], $sep);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
-    }
-
-    public function riwayat(Request $request)
-    {
-        $query = Transaction::with(['details.product'])
-            ->whereIn('status', ['paid', 'completed'])
-            ->orderBy('created_at', 'desc');
-
-        // Filter pencarian nomor nota, meja/tipe, catatan, atau nama menu
-        if ($request->filled('search')) {
-            $keyword = $request->search;
-            $query->where(function ($q) use ($keyword) {
-                $q->where('receipt_number', 'like', "%{$keyword}%")
-                  ->orWhere('table_number', 'like', "%{$keyword}%")
-                  ->orWhere('note', 'like', "%{$keyword}%")
-                  ->orWhereHas('details.product', function ($pq) use ($keyword) {
-                      $pq->where('name', 'like', "%{$keyword}%");
-                  });
-            });
-        }
-
-        // Filter berdasarkan tanggal spesifik
-        if ($request->filled('date')) {
-            $query->whereDate('created_at', $request->date);
-        }
-
-        // Filter berdasarkan bulan (YYYY-MM)
-        if ($request->filled('month')) {
-            $parts = explode('-', $request->month);
-            if (count($parts) === 2) {
-                $query->whereYear('created_at', $parts[0])
-                      ->whereMonth('created_at', $parts[1]);
-            }
-        }
-
-        $riwayatDapur = $query->paginate(15)->withQueryString();
-
-        // Ringkasan KPI hari ini untuk staff dapur
-        $pesananHariIni = Transaction::whereIn('status', ['paid', 'completed'])
-            ->whereDate('created_at', today())
-            ->count();
-
-        $totalPorsiHariIni = Transaction::whereIn('status', ['paid', 'completed'])
-            ->whereDate('created_at', today())
-            ->withSum('details', 'quantity')
-            ->get()
-            ->sum('details_sum_quantity');
-
-        return view('dapur.riwayat', compact(
-            'riwayatDapur',
-            'pesananHariIni',
-            'totalPorsiHariIni'
-        ));
+        return back()->with('success', 'Bahan baru untuk perubahan menu berhasil ditambahkan.');
     }
 }

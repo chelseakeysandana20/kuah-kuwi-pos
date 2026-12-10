@@ -33,6 +33,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+    // Report Matriks Stock Opname (Bisa diakses Owner & Staff Dapur)
+    Route::get('/stok/report', [StokController::class, 'report'])->name('stok.report');
+
     // Grup Khusus Owner
     Route::middleware('role:owner')->prefix('owner')->group(function () {
         Route::get('/dashboard', [OwnerController::class, 'dashboard'])->name('owner.dashboard');
@@ -49,6 +52,7 @@ Route::middleware('auth')->group(function () {
         // Audit Transaksi & Pantauan Stok Dapur
         Route::get('/monitoring', [OwnerController::class, 'monitoring'])->name('owner.monitoring');
         Route::get('/monitoring/stok-export', [OwnerController::class, 'exportStok'])->name('owner.monitoring.stok.export');
+        Route::post('/ingredients', [StokController::class, 'storeIngredient'])->name('owner.ingredients.store');
 
         // Manajemen Akun Staff
         Route::get('/staff', [OwnerController::class, 'staff'])->name('owner.staff');
@@ -73,9 +77,7 @@ Route::middleware('auth')->group(function () {
     // Grup Khusus Staff Dapur
     Route::middleware('role:staff_dapur')->prefix('dapur')->group(function () {
         Route::get('/stok', [StokController::class, 'index'])->name('dapur.stok');
-        Route::post('/stok', [StokController::class, 'store'])->name('dapur.stok.store');
-        Route::patch('/stok/{id}', [StokController::class, 'updateStock'])->name('dapur.stok.update');
-        Route::get('/stok/export', [StokController::class, 'export'])->name('dapur.stok.export');
+        Route::post('/stok/update', [StokController::class, 'bulkUpdate'])->name('stok.bulk-update');
         Route::get('/riwayat', [StokController::class, 'riwayat'])->name('dapur.riwayat');
     });
 });
