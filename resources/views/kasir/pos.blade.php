@@ -71,18 +71,25 @@
                 
                 <!-- Daftar Menu -->
                 <div class="w-2/3">
-                    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="text-xl font-extrabold text-gray-900">Daftar Menu</h2>
                             <p class="text-xs text-gray-500 mt-0.5">Klik kartu menu untuk menambahkan ke pesanan pelanggan</p>
                         </div>
-    
-                        <!-- Input Search Bar -->
-                        <div class="relative w-72">
-                            <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
-                                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                            </div>
-                            <input type="text" id="search-menu" class="bg-white border border-gray-200 text-gray-900 text-sm rounded-full focus:ring-[#D21F2B] focus:border-[#D21F2B] block w-full pl-10 pr-4 py-2 shadow-sm transition outline-none" placeholder="Cari menu..">
+
+                        <!-- Tab Kategori (Pengganti Search Bar) -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            @foreach ($categories as $cat)
+                                @php
+                                    $isActive = ($categoryId == $cat->id);
+                                @endphp
+                                <button type="button"
+                                        onclick="filterCategory('{{ $cat->id }}', this)"
+                                        data-cat-id="{{ $cat->id }}"
+                                        class="category-btn flex items-center gap-2 px-4 py-2 rounded-full text-xs border transition-all duration-200 cursor-pointer {{ $isActive ? 'bg-[#D21F2B] text-white border-[#D21F2B] font-bold shadow-sm' : 'bg-white text-gray-600 border-gray-200 font-semibold hover:border-[#D21F2B] hover:text-[#D21F2B]' }}">
+                                    <span>{{ $cat->name }}</span>
+                                </button>
+                            @endforeach
                         </div>
                     </div>
 
