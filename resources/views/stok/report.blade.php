@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Report Stock Opname Dapur - Kuah Kuwi</title>
     <script src="https://cdn.tailwindcss.com"></script>
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg?v=2') }}">
 </head>
 <body class="bg-gray-50 text-gray-800 antialiased">
     <div class="max-w-full mx-auto px-4 py-6">

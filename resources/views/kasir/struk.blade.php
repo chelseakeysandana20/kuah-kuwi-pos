@@ -20,6 +20,7 @@
             @page { margin: 0; }
         }
     </style>
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg?v=2') }}">
 </head>
 <body class="bg-gray-200 flex justify-center items-start min-h-screen font-sans py-8 px-4">
 

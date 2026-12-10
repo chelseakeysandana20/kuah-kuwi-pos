@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kasir.in - POS Kuah Kuwi</title>
     <script src="https://cdn.tailwindcss.com"></script>
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg?v=2') }}">
 </head>
 <body class="bg-[#F8F9FA] font-sans h-screen flex flex-col overflow-hidden">
     

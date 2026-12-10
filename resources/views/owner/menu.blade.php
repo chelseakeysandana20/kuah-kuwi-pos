@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg?v=2') }}">
     <title>Kelola Menu & Harga - kasir.in | Kuah Kuwi</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,7 @@
     <style>
         body { font-family: 'Poppins', sans-serif; }
     </style>
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg?v=2') }}">
 </head>
 <body class="bg-[#F8F9FA] h-screen overflow-hidden flex flex-col text-gray-800">
 
