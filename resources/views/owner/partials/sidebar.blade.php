@@ -21,6 +21,19 @@
         <div class="w-8 h-8 rounded-full bg-[#D21F2B] text-white flex items-center justify-center font-bold text-xs shadow-sm">
             OW
         </div>
+
+        <form action="{{ route('logout') }}" method="POST" class="inline">
+                @csrf
+                <button type="submit"
+                        title="Keluar"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-red-200 bg-red-50/70 hover:bg-[#D21F2B] text-[#D21F2B] hover:text-white text-xs font-extrabold transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                    </svg>
+                    <span class="hidden sm:inline">Keluar</span>
+                </button>
+            </form>
+        
     </div>
 </header>
 
@@ -71,13 +84,4 @@
                 <span>Setting</span>
             </a>
         </nav>
-
-        <!-- Tombol Logout -->
-        <form action="{{ route('logout') }}" method="POST">
-            @csrf
-            <button type="submit"
-                    class="w-full py-2.5 rounded-full bg-[#D21F2B] hover:bg-[#b51924] text-white font-semibold text-xs shadow-md transition">
-                Logout
-            </button>
-        </form>
     </aside>
