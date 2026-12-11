@@ -53,6 +53,19 @@
             <div title="{{ auth()->user()->name }}" class="w-9 h-9 rounded-full bg-[#4A0E13] text-white text-xs font-extrabold flex items-center justify-center shadow-2xs select-none">
                 {{ $initials ?: 'SD' }}
             </div>
+
+            <!-- Tombol Logout di Header -->
+            <form action="{{ route('logout') }}" method="POST" class="inline">
+                @csrf
+                <button type="submit"
+                        title="Keluar"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-200 bg-red-50/70 hover:bg-[#D21F2B] text-[#D21F2B] hover:text-white text-xs font-extrabold transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                    </svg>
+                    <span class="hidden sm:inline">Keluar</span>
+                </button>
+            </form>
         </div>
     </header>
 
@@ -79,15 +92,6 @@
                     <span>Riwayat</span>
                 </a>
             </nav>
-
-            <div class="pt-4">
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#D21F2B] hover:bg-[#b81924] text-white text-xs font-extrabold text-center shadow-sm transition cursor-pointer">
-                        Logout
-                    </button>
-                </form>
-            </div>
         </aside>
 
         <!-- KONTEN UTAMA -->
