@@ -141,13 +141,28 @@
                         <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-[#D21F2B]">Kuah Kuwi</span>
                     </div>
 
-                    <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border border-gray-200 mb-4">
-                        <span class="text-xs font-bold text-gray-700 pl-1">Tipe Pesanan:</span>
-                        <select id="table_number" class="bg-white border border-gray-300 text-xs rounded-lg focus:ring-[#D21F2B] focus:border-[#D21F2B] block px-3 py-1.5 font-bold text-[#D21F2B] outline-none cursor-pointer">
-                            <option value="" disabled selected>-- Pilih --</option>
-                            <option value="Takeaway">Takeaway</option>
-                            <option value="Dine In">Dine In</option>
-                        </select>
+                    <!-- Tipe Pesanan & No. Meja (Muncul otomatis saat Dine In) -->
+                    <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-200 mb-4 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-gray-700 pl-1">Tipe Pesanan:</span>
+                            <select id="table_number" class="bg-white border border-gray-300 text-xs rounded-lg focus:ring-[#D21F2B] focus:border-[#D21F2B] block px-3 py-1.5 font-bold text-[#D21F2B] outline-none cursor-pointer">
+                                <option value="" disabled selected>-- Pilih --</option>
+                                <option value="Takeaway">Takeaway</option>
+                                <option value="Dine In">Dine In</option>
+                            </select>
+                        </div>
+
+                        <div id="table-number-wrapper" class="hidden flex items-center justify-between gap-2 pt-2 border-t border-gray-200/80">
+                            <label for="table_label" class="text-xs font-bold text-gray-700 pl-1 whitespace-nowrap">
+                                No. Meja:
+                            </label>
+                            <input type="text"
+                                id="table_label"
+                                maxlength="20"
+                                placeholder="Mis. 04"
+                                value="{{ $activeTransaction->table_number ?? '' }}"
+                                class="w-32 bg-white border border-gray-300 text-xs font-bold text-gray-900 rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#D21F2B] transition">
+                        </div>
                     </div>
 
                     <!-- Container Daftar Item di Keranjang -->
@@ -157,20 +172,8 @@
                         </div>
                     </div>
 
-                    <!-- Input Nomor Meja -->
-                    <div class="mt-2 mb-3 space-y-2">
-                        <div class="flex items-center gap-2">
-                            <label for="table_label" class="text-xs font-bold text-gray-700 whitespace-nowrap">
-                                No. Meja
-                            </label>
-                            <input type="text"
-                                id="table_label"
-                                maxlength="20"
-                                placeholder="Contoh: 04 (opsional untuk Takeaway)"
-                                value="{{ $activeTransaction->table_number ?? '' }}"
-                                class="w-full text-xs font-bold text-gray-800 border border-gray-200 rounded-xl px-3 py-2 bg-gray-50 focus:bg-white focus:outline-none focus:border-[#D21F2B] transition">
-                        </div>
-
+                    <!-- Catatan Pesanan -->
+                    <div class="mt-2 mb-3">
                         <textarea id="order_note" rows="2"
                             class="w-full text-xs text-gray-700 border border-gray-200 rounded-xl p-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:border-[#D21F2B] transition"
                             placeholder="Tambah catatan pesanan (opsional)...">{{ $activeTransaction->note ?? '' }}</textarea>
@@ -713,7 +716,8 @@
                     if (noteElement) noteElement.value = ''; 
                     if (tableElement) tableElement.value = '';
                     if (labelElement) labelElement.value = '';
-                    
+                    toggleTableInput();
+
                     if (data.transaction_id) {
                         window.location.href = '/kasir/struk/' + data.transaction_id;
                     }
@@ -979,6 +983,8 @@
                 if (tableEl && localStorage.getItem(STORAGE_TABLE)) {
                     tableEl.value = localStorage.getItem(STORAGE_TABLE);
                 }
+                toggleTableInput(); // <--- 1. Saat data dipulihkan
+
                 if (labelEl && localStorage.getItem(STORAGE_TABLE_LABEL)) {
                     labelEl.value = localStorage.getItem(STORAGE_TABLE_LABEL);
                 }
@@ -994,6 +1000,7 @@
 
             tableEl?.addEventListener('change', () => {
                 localStorage.setItem(STORAGE_TABLE, tableEl.value);
+                toggleTableInput();
             });
             labelEl?.addEventListener('input', () => {
                 localStorage.setItem(STORAGE_TABLE_LABEL, labelEl.value);
@@ -1046,6 +1053,23 @@
             const emptyMsg = document.getElementById('empty-search-msg');
             if (emptyMsg) {
                 emptyMsg.classList.toggle('hidden', visibleCount > 0);
+            }
+        }
+
+        function toggleTableInput() {
+            const typeEl  = document.getElementById('table_number');
+            const wrapper = document.getElementById('table-number-wrapper');
+            const labelEl = document.getElementById('table_label');
+            if (!typeEl || !wrapper) return;
+
+            if (typeEl.value === 'Dine In') {
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+                if (labelEl) {
+                    labelEl.value = '';
+                    localStorage.removeItem(STORAGE_TABLE_LABEL);
+                }
             }
         }
     </script>
