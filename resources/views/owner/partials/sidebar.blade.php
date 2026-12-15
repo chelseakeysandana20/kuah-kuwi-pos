@@ -58,12 +58,20 @@
                 <span>Kelola Menu</span>
             </a>
 
-            <a href="{{ route('owner.monitoring') }}"
-               class="flex items-center gap-3 px-4 py-2.5 rounded-full {{ request()->routeIs('owner.monitoring*') ? 'bg-[#D21F2B] text-white font-semibold shadow-md' : 'text-gray-300 hover:text-white hover:bg-white/10 font-medium' }} text-xs transition">
+            <a href="{{ route('owner.riwayat') }}"
+            class="flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-semibold transition {{ request()->routeIs('owner.riwayat') ? 'bg-[#D21F2B] text-white shadow-sm' : 'text-white/80 hover:text-white hover:bg-white/10' }}">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <span>Riwayat & Stok</span>
+                <span>Riwayat</span>
+            </a>
+
+            <a href="{{ route('owner.stok') }}"
+            class="flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-semibold transition {{ request()->routeIs('owner.stok') ? 'bg-[#D21F2B] text-white shadow-sm' : 'text-white/80 hover:text-white hover:bg-white/10' }}">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+                <span>Stok Bahan</span>
             </a>
 
             <a href="{{ route('owner.staff') }}"
