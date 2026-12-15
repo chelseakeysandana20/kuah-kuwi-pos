@@ -157,11 +157,23 @@
                         </div>
                     </div>
 
-                    <!-- Kotak Tambah Catatan -->
-                    <div class="mt-2 mb-3">
-                        <textarea id="order_note" rows="2" 
-                            class="w-full text-xs text-gray-700 border border-gray-200 rounded-xl focus:ring-[#D21F2B] focus:border-[#D21F2B] p-2.5 outline-none" 
-                            placeholder="Tambah catatan pesanan (opsional)..."></textarea>
+                    <!-- Input Nomor Meja -->
+                    <div class="mt-2 mb-3 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <label for="table_label" class="text-xs font-bold text-gray-700 whitespace-nowrap">
+                                No. Meja
+                            </label>
+                            <input type="text"
+                                id="table_label"
+                                maxlength="20"
+                                placeholder="Contoh: 04 (opsional untuk Takeaway)"
+                                value="{{ $activeTransaction->table_number ?? '' }}"
+                                class="w-full text-xs font-bold text-gray-800 border border-gray-200 rounded-xl px-3 py-2 bg-gray-50 focus:bg-white focus:outline-none focus:border-[#D21F2B] transition">
+                        </div>
+
+                        <textarea id="order_note" rows="2"
+                            class="w-full text-xs text-gray-700 border border-gray-200 rounded-xl p-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:border-[#D21F2B] transition"
+                            placeholder="Tambah catatan pesanan (opsional)...">{{ $activeTransaction->note ?? '' }}</textarea>
                     </div>
 
                     <!-- Total & Aksi Pembayaran -->
