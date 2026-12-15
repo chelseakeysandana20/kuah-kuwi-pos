@@ -175,4 +175,16 @@ class StokController extends Controller
 
         return back()->with('success', 'Bahan "' . $name . '" berhasil dihapus dari daftar.');
     }
+
+    public function riwayat(Request $request)
+    {
+        $selectedDate = $request->input('date', now('Asia/Jakarta')->toDateString());
+
+        $logs = IngredientStockLog::with('ingredient')
+            ->whereDate('log_date', $selectedDate)
+            ->latest()
+            ->get();
+
+        return view('stok.riwayat', compact('logs', 'selectedDate'));
+    }
 }

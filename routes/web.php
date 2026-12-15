@@ -86,6 +86,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/stok/update', [StokController::class, 'bulkUpdate'])->name('stok.bulk-update');
         Route::put('/stok/ingredient/{id}', [StokController::class, 'updateIngredient'])->name('dapur.ingredient.update');
         Route::delete('/stok/ingredient/{id}', [StokController::class, 'destroyIngredient'])->name('dapur.ingredient.destroy');
-        Route::get('/riwayat', [StokController::class, 'riwayat'])->name('dapur.riwayat');
+        Route::get('/riwayat', [StokController::class, 'report'])->name('stok.riwayat');
     });
 });
