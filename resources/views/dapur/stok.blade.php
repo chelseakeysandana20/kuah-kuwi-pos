@@ -251,6 +251,11 @@
                                         </td>
 
                                         <td class="py-3 px-4 text-center">
+                                            <input type="hidden"
+                                                   id="status-{{ $item->id }}"
+                                                   name="items[{{ $item->id }}][status]"
+                                                   value="{{ $statusValue }}">
+
                                             <span id="badge-{{ $item->id }}"
                                                   class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold
                                                   {{ $statusValue === 'habis' ? 'bg-red-50 text-[#D21F2B]' : ($statusValue === 'perlu_belanja' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700') }}">
@@ -401,6 +406,7 @@
 
         function updateStatusBadge(id, value) {
             const badge = document.getElementById('badge-' + id);
+            const statusInput = document.getElementById('status-' + id);
             if (!badge) return;
 
             const val = (value || '').trim().toLowerCase();
