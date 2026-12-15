@@ -197,7 +197,8 @@ class PosController extends Controller
 
         $riwayatTransaksi = $query->paginate(20)->withQueryString();
 
-        return view('kasir.riwayat', compact('riwayatTransaksi'));
+        $viewName = auth()->user()->role === 'staff_dapur' ? 'dapur.riwayat' : 'kasir.riwayat';
+return view($viewName, compact('riwayatTransaksi'));
     }
 
     public function downloadLaporanTutupKasir()
