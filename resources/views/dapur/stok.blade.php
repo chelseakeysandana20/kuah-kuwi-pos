@@ -324,4 +324,154 @@
         </main>
     </div>
 
-    <!-- MODAL EDIT NAMA
+    <!-- MODAL EDIT NAMA BAHAN -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-[2px] items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 relative">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3.5 mb-4">
+                <h3 class="text-base font-extrabold text-gray-900">Edit Nama Bahan</h3>
+                <button type="button" onclick="closeEditModal()" class="text-gray-400 hover:text-gray-700 text-xl font-bold leading-none cursor-pointer">&times;</button>
+            </div>
+
+            <form id="edit-ingredient-form" method="POST" class="space-y-4">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label for="edit-ingredient-name" class="block text-xs font-bold text-gray-700 mb-1.5">Nama Bahan Baku</label>
+                    <input type="text"
+                           id="edit-ingredient-name"
+                           name="name"
+                           required
+                           maxlength="100"
+                           class="w-full px-3.5 py-2.5 bg-[#F8F9FA] border border-gray-200 rounded-xl text-xs font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-[#D21F2B]">
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#D21F2B] hover:bg-[#b81924] text-white text-xs font-extrabold transition shadow-2xs cursor-pointer">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- FORM HAPUS BAHAN (TERSEMBUNYI) -->
+    <form id="delete-ingredient-form" method="POST" class="hidden">
+        @csrf
+        @method('DELETE')
+    </form>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar || !backdrop) return;
+
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+
+        function filterBahan() {
+            const keyword = (document.getElementById('search-bahan')?.value || '').toLowerCase().trim();
+            document.querySelectorAll('.bahan-row').forEach(row => {
+                const name = row.getAttribute('data-name') || '';
+                row.classList.toggle('hidden', !name.includes(keyword));
+            });
+        }
+
+        function adjustQty(id, delta) {
+            const input = document.getElementById('qty-' + id);
+            if (!input) return;
+
+            const raw = input.value.trim();
+            const parsed = parseFloat(raw.replace(',', '.'));
+            let nextVal;
+
+            if (raw === '' || isNaN(parsed)) {
+                nextVal = delta > 0 ? 1 : 0;
+            } else {
+                nextVal = Math.max(0, Math.round((parsed + delta) * 100) / 100);
+            }
+
+            input.value = nextVal;
+            updateStatusBadge(id, String(nextVal));
+        }
+
+        function updateStatusBadge(id, value) {
+            const badge = document.getElementById('badge-' + id);
+            if (!badge) return;
+
+            const val = (value || '').trim().toLowerCase();
+            const num = parseFloat(val.replace(',', '.'));
+            let status = 'aman';
+
+            if (val === '' || val === '0' || val === 'habis' || val === 'kosong' || (!isNaN(num) && num <= 0)) {
+                status = 'habis';
+            } else if (
+                val.includes('belanja') ||
+                val.includes('tipis') ||
+                val.includes('sedikit') ||
+                val.includes('kurang') ||
+                (!isNaN(num) && num > 0 && num <= 1)
+            ) {
+                status = 'perlu_belanja';
+            }
+
+            badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold ' +
+                (status === 'habis'
+                    ? 'bg-red-50 text-[#D21F2B]'
+                    : (status === 'perlu_belanja' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'));
+
+            badge.textContent = status === 'habis'
+                ? 'Habis'
+                : (status === 'perlu_belanja' ? 'Perlu Belanja' : 'Aman');
+        }
+
+        const updateUrlTemplate = "{{ Route::has('stok.ingredient.update') ? route('stok.ingredient.update', '__ID__') : url('/dapur/stok/ingredient/__ID__') }}";
+        const deleteUrlTemplate = "{{ Route::has('stok.ingredient.destroy') ? route('stok.ingredient.destroy', '__ID__') : url('/dapur/stok/ingredient/__ID__') }}";
+
+        function openEditModal(button) {
+            const id = button.getAttribute('data-id');
+            const name = button.getAttribute('data-name') || '';
+
+            const modal = document.getElementById('edit-modal');
+            const form = document.getElementById('edit-ingredient-form');
+            const input = document.getElementById('edit-ingredient-name');
+
+            if (!modal || !form || !input) return;
+
+            form.action = updateUrlTemplate.replace('__ID__', id);
+            input.value = name;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-modal');
+            if (!modal) return;
+
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteIngredient(button) {
+            const id = button.getAttribute('data-id');
+            const name = button.getAttribute('data-name') || 'bahan ini';
+
+            if (!confirm(`Yakin ingin menghapus "${name}" dari daftar stok bahan?`)) {
+                return;
+            }
+
+            const form = document.getElementById('delete-ingredient-form');
+            if (!form) return;
+
+            form.action = deleteUrlTemplate.replace('__ID__', id);
+            form.submit();
+        }
+    </script>
+</body>
+</html>
