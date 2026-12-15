@@ -49,10 +49,16 @@ Route::middleware('auth')->group(function () {
         Route::delete('/menu/{id}', [OwnerController::class, 'destroyMenu'])->name('owner.menu.destroy');
         Route::post('/category', [OwnerController::class, 'storeCategory'])->name('owner.category.store');
 
-        // Audit Transaksi & Pantauan Stok Dapur
-        Route::get('/monitoring', [OwnerController::class, 'monitoring'])->name('owner.monitoring');
-        Route::get('/monitoring/stok-export', [OwnerController::class, 'exportStok'])->name('owner.monitoring.stok.export');
+        // Riwayat Transaksi (Terpisah)
+        Route::get('/riwayat', [OwnerController::class, 'riwayat'])->name('owner.riwayat');
+
+        // Pantauan Stok Dapur (Terpisah)
+        Route::get('/stok', [OwnerController::class, 'stok'])->name('owner.stok');
+        Route::get('/stok/export', [OwnerController::class, 'exportStok'])->name('owner.stok.export');
         Route::post('/ingredients', [StokController::class, 'storeIngredient'])->name('owner.ingredients.store');
+
+        // Redirect cadangan dari URL lama /owner/monitoring
+        Route::get('/monitoring', fn () => redirect()->route('owner.riwayat'))->name('owner.monitoring');
 
         // Manajemen Akun Staff
         Route::get('/staff', [OwnerController::class, 'staff'])->name('owner.staff');

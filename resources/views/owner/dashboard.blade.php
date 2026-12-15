@@ -63,7 +63,7 @@
 
         <!-- Baris Status Operasional Lintas Divisi -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
-            <a href="{{ route('owner.monitoring', ['tab' => 'stok']) }}"
+            <a href="{{ route('owner.stok') }}"
                class="bg-white px-4 py-2.5 rounded-xl border {{ ($stokHabisCount + $stokKritisCount) > 0 ? 'border-red-200 bg-red-50/40' : 'border-gray-200' }} flex items-center justify-between hover:border-[#D21F2B] transition">
                 <div class="flex items-center gap-2.5">
                     <span class="w-2.5 h-2.5 rounded-full {{ $stokHabisCount > 0 ? 'bg-[#D21F2B] animate-pulse' : ($stokKritisCount > 0 ? 'bg-amber-500' : 'bg-emerald-500') }}"></span>
@@ -75,7 +75,7 @@
                 <span class="text-[11px] font-bold text-[#D21F2B]">Cek Stok →</span>
             </a>
 
-            <a href="{{ route('owner.monitoring', ['tab' => 'transaksi', 'status' => 'open']) }}"
+            <a href="{{ route('owner.riwayat', ['status' => 'open']) }}"
                class="bg-white px-4 py-2.5 rounded-xl border border-gray-200 flex items-center justify-between hover:border-[#D21F2B] transition">
                 <div class="flex items-center gap-2.5">
                     <span class="w-2.5 h-2.5 rounded-full {{ $openTicketCount > 0 ? 'bg-amber-500' : 'bg-gray-300' }}"></span>

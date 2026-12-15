@@ -13,6 +13,7 @@ use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use App\Models\Ingredient;
+use App\Models\IngredientStockLog;
 use App\Models\User;
 use Carbon\Carbon;
 
@@ -319,87 +320,80 @@ class OwnerController extends Controller
     // MODUL 3: AUDIT RIWAYAT TRANSAKSI & PANTAUAN STOK DAPUR
     // =========================================================
 
-    public function monitoring(Request $request)
+    public function riwayat(Request $request)
     {
-        $activeTab = $request->get('tab', 'transaksi');
+        $selectedDate = $request->input('date', Carbon::today()->toDateString());
+        $paymentFilter = $request->input('payment', 'all');
+        $statusFilter = $request->input('status', 'all');
 
-        // 1. Query Riwayat Transaksi Lintas Kasir
-        $trxQuery = Transaction::with(['details.product', 'cashier'])
-            ->orderByDesc('created_at');
+        $query = Transaction::with('details.product')
+            ->whereDate('created_at', $selectedDate)
+            ->latest();
 
-        if ($request->filled('search')) {
-            $search = trim($request->search);
-            $trxQuery->where(function ($q) use ($search) {
-                $q->where('receipt_number', 'like', "%{$search}%")
-                  ->orWhere('table_number', 'like', "%{$search}%")
-                  ->orWhere('note', 'like', "%{$search}%")
-                  ->orWhereHas('cashier', fn($uq) => $uq->where('name', 'like', "%{$search}%"))
-                  ->orWhereHas('details.product', fn($pq) => $pq->where('name', 'like', "%{$search}%"));
-            });
+        if ($statusFilter === 'open') {
+            $query->where('status', '!=', 'paid');
+        } elseif ($statusFilter === 'paid') {
+            $query->where('status', 'paid');
         }
 
-        if ($request->filled('status') && $request->status !== 'all') {
-            if ($request->status === 'open') {
-                $trxQuery->whereIn('status', ['open', 'saved']);
+        if ($paymentFilter !== 'all') {
+            $query->where('payment_method', $paymentFilter);
+        }
+
+        $transactions = $query->get();
+
+        $allPaidToday = Transaction::whereDate('created_at', $selectedDate)
+            ->where('status', 'paid')
+            ->get();
+
+        $totalOmzet = $allPaidToday->sum(fn ($t) => $t->total_amount ?? $t->total ?? 0);
+        $totalCash = $allPaidToday->where('payment_method', 'cash')->sum(fn ($t) => $t->total_amount ?? $t->total ?? 0);
+        $totalQris = $allPaidToday->where('payment_method', 'qris')->sum(fn ($t) => $t->total_amount ?? $t->total ?? 0);
+
+        return view('owner.riwayat', compact(
+            'transactions',
+            'selectedDate',
+            'paymentFilter',
+            'statusFilter',
+            'totalOmzet',
+            'totalCash',
+            'totalQris'
+        ));
+    }
+
+    public function stok(Request $request)
+    {
+        $selectedDate = $request->input('date', Carbon::today()->toDateString());
+
+        $ingredients = Ingredient::orderBy('name')->get();
+        $logsByDate = IngredientStockLog::whereDate('recorded_date', $selectedDate)
+            ->get()
+            ->keyBy('ingredient_id');
+
+        $amanCount = 0;
+        $perluBelanjaCount = 0;
+        $habisCount = 0;
+
+        foreach ($ingredients as $item) {
+            $log = $logsByDate->get($item->id);
+            $status = $log ? $log->status : ($item->status ?? 'aman');
+
+            if ($status === 'habis') {
+                $habisCount++;
+            } elseif ($status === 'perlu_belanja') {
+                $perluBelanjaCount++;
             } else {
-                $trxQuery->where('status', $request->status);
+                $amanCount++;
             }
         }
 
-        if ($request->filled('date')) {
-            $trxQuery->whereDate('created_at', $request->date);
-        }
-
-        if ($request->filled('date')) {
-            $trxQuery->whereDate('created_at', $request->date);
-        }
-
-        // Tambahkan di sini:
-        if ($request->filled('payment_method') && $request->payment_method !== 'all') {
-            $trxQuery->whereRaw('LOWER(payment_method) = ?', [strtolower($request->payment_method)]);
-        }
-
-        $transactions = $trxQuery->paginate(12)->withQueryString();
-
-        $transactions = $trxQuery->paginate(12)->withQueryString();
-
-        // Ringkasan Rekonsiliasi Hari Ini
-        $today = Carbon::today('Asia/Jakarta');
-        $todayPaid = Transaction::whereDate('created_at', $today)
-            ->whereNotIn('status', ['open', 'saved'])
-            ->get();
-
-        $rekapHariIni = [
-            'total_nota'  => $todayPaid->count(),
-            'total_omzet' => $todayPaid->sum('total_amount'),
-            'total_cash'  => $todayPaid->filter(fn($t) => strtolower($t->payment_method ?? 'cash') === 'cash')->sum('total_amount'),
-            'count_cash'  => $todayPaid->filter(fn($t) => strtolower($t->payment_method ?? 'cash') === 'cash')->count(),
-            'total_qris'  => $todayPaid->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->sum('total_amount'),
-            'count_qris'  => $todayPaid->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->count(),
-            'open_ticket' => Transaction::whereIn('status', ['open', 'saved'])->count(),
-        ];
-
-        // 2. Data Stok Bahan Baku Dapur
-        $ingredients = Ingredient::orderByRaw("CASE WHEN stock <= 0 THEN 1 WHEN stock <= min_stock THEN 2 ELSE 3 END")
-            ->orderBy('name')
-            ->get();
-
-        $stokStats = [
-            'total'        => $ingredients->count(),
-            'aman'         => $ingredients->filter(fn($i) => $i->status === 'aman')->count(),
-            'perluBelanja' => $ingredients->filter(fn($i) => $i->status === 'perlu_belanja')->count(),
-            'habis'        => $ingredients->filter(fn($i) => $i->status === 'habis')->count(),
-        ];
-
-        $stokCategories = $ingredients->pluck('category')->unique()->values();
-
-        return view('owner.monitoring', compact(
-            'activeTab',
-            'transactions',
-            'rekapHariIni',
+        return view('owner.stok', compact(
             'ingredients',
-            'stokStats',
-            'stokCategories'
+            'logsByDate',
+            'selectedDate',
+            'amanCount',
+            'perluBelanjaCount',
+            'habisCount'
         ));
     }
 
