@@ -402,25 +402,47 @@
             updateStatusBadge(id, String(nextVal));
         }
 
-        function updateStatusBadge(id, value) {
-            const badge = document.getElementById('badge-' + id);
-            const statusInput = document.getElementById('status-' + id);
-            if (!badge) return;
-
+        function resolveStatusFromQty(value) {
             const val = (value || '').trim().toLowerCase();
             const num = parseFloat(val.replace(',', '.'));
-            let status = 'aman';
 
-            if (val === '' || val === '0' || val === 'habis' || val === 'kosong' || (!isNaN(num) && num <= 0)) {
-                status = 'habis';
-            } else if (
+            // 1. Kondisi Habis: kosong, '-', 0, 'habis', 'kosong', atau angka <= 0
+            if (
+                val === '' ||
+                val === '-' ||
+                val === '0' ||
+                val === 'habis' ||
+                val === 'kosong' ||
+                (!isNaN(num) && num <= 0)
+            ) {
+                return 'habis';
+            }
+
+            // 2. Kondisi Perlu Belanja: mengandung kata tipis/kurang/belanja, atau angka > 0 dan <= 1
+            if (
                 val.includes('belanja') ||
                 val.includes('tipis') ||
                 val.includes('sedikit') ||
                 val.includes('kurang') ||
                 (!isNaN(num) && num > 0 && num <= 1)
             ) {
-                status = 'perlu_belanja';
+                return 'perlu_belanja';
+            }
+
+            // 3. Kondisi Aman: tulisan 'ada', 'tersedia', atau angka > 1 (misal: 2, 3, dst.)
+            return 'aman';
+        }
+
+        function updateStatusBadge(id, value) {
+            const badge = document.getElementById('badge-' + id);
+            const statusInput = document.getElementById('status-' + id);
+            if (!badge) return;
+
+            const status = resolveStatusFromQty(value);
+
+            // Wajib update input hidden agar status terbaru ikut tersimpan ke database
+            if (statusInput) {
+                statusInput.value = status;
             }
 
             badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold ' +
@@ -433,26 +455,13 @@
                 : (status === 'perlu_belanja' ? 'Perlu Belanja' : 'Aman');
         }
 
-        const updateUrlTemplate = "{{ Route::has('stok.ingredient.update') ? route('stok.ingredient.update', '__ID__') : url('/dapur/stok/ingredient/__ID__') }}";
-        const deleteUrlTemplate = "{{ Route::has('stok.ingredient.destroy') ? route('stok.ingredient.destroy', '__ID__') : url('/dapur/stok/ingredient/__ID__') }}";
-
-        function openEditModal(button) {
-            const id = button.getAttribute('data-id');
-            const name = button.getAttribute('data-name') || '';
-
-            const modal = document.getElementById('edit-modal');
-            const form = document.getElementById('edit-ingredient-form');
-            const input = document.getElementById('edit-ingredient-name');
-
-            if (!modal || !form || !input) return;
-
-            form.action = updateUrlTemplate.replace('__ID__', id);
-            input.value = name;
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            setTimeout(() => input.focus(), 50);
-        }
+        // Sinkronkan ulang seluruh badge & input hidden saat halaman dibuka
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('input[id^="qty-"]').forEach(input => {
+                const id = input.id.replace('qty-', '');
+                updateStatusBadge(id, input.value);
+            });
+        });
 
         function closeEditModal() {
             const modal = document.getElementById('edit-modal');

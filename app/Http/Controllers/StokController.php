@@ -30,10 +30,10 @@ class StokController extends Controller
     public function bulkUpdate(Request $request)
     {
         $validated = $request->validate([
-            'recorded_date'          => 'required|date',
-            'items'                  => 'required|array',
-            'items.*.qty_text'       => 'nullable|string|max:50',
-            'items.*.status'         => 'required|in:aman,perlu_belanja,habis',
+            'recorded_date'    => 'required|date',
+            'items'            => 'required|array',
+            'items.*.qty_text' => 'nullable|string|max:50',
+            'items.*.status'   => 'nullable|in:aman,perlu_belanja,habis',
         ]);
 
         $recordedDate = $validated['recorded_date'];
@@ -49,7 +49,8 @@ class StokController extends Controller
                 $qtyText = $ingredient->current_qty ?? '0';
             }
 
-            $status = $row['status'];
+            // Status otomatis mengikuti isi $qtyText (menggantikan $status = $row['status'])
+            $status = $this->resolveStatus($qtyText);
 
             IngredientStockLog::updateOrCreate(
                 [
@@ -186,5 +187,37 @@ class StokController extends Controller
             ->get();
 
         return view('stok.riwayat', compact('logs', 'selectedDate'));
+    }
+
+    private function resolveStatus(?string $qtyText): string
+    {
+        $val = strtolower(trim((string) $qtyText));
+
+        if ($val === '' || $val === '-' || $val === '0' || $val === 'habis' || $val === 'kosong') {
+            return 'habis';
+        }
+
+        $normalized = str_replace(',', '.', $val);
+        if (preg_match('/^-?\d+(\.\d+)?/', $normalized, $matches)) {
+            $num = (float) $matches[0];
+            if ($num <= 0) {
+                return 'habis';
+            }
+            if ($num <= 1) {
+                return 'perlu_belanja';
+            }
+            return 'aman';
+        }
+
+        if (
+            str_contains($val, 'belanja') ||
+            str_contains($val, 'tipis') ||
+            str_contains($val, 'sedikit') ||
+            str_contains($val, 'kurang')
+        ) {
+            return 'perlu_belanja';
+        }
+
+        return 'aman';
     }
 }
