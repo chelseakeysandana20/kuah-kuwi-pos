@@ -146,7 +146,7 @@
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs flex items-start justify-between">
                     <div>
                         <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">TOTAL BAHAN</p>
-                        <p class="text-2xl font-extrabold text-gray-900 mt-1">{{ $ingredients->count() }}</p>
+                        <p id="count-total" class="text-2xl font-extrabold text-gray-900 mt-1">{{ $ingredients->count() }}</p>
                         <p class="text-[11px] font-semibold text-gray-400 mt-2">Daftar bahan baku</p>
                     </div>
                     <div class="w-8 h-8 rounded-xl bg-red-50 text-[#D21F2B] flex items-center justify-center shrink-0">
@@ -159,7 +159,7 @@
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs flex items-start justify-between">
                     <div>
                         <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">STOK AMAN</p>
-                        <p class="text-2xl font-extrabold text-gray-900 mt-1">{{ $amanCount ?? $ingredients->where('status', 'aman')->count() }}</p>
+                        <p id="count-aman" class="text-2xl font-extrabold text-gray-900 mt-1">{{ $amanCount ?? $ingredients->where('status', 'aman')->count() }}</p>
                         <p class="text-[11px] font-semibold text-emerald-600 mt-2">Tersedia di dapur</p>
                     </div>
                     <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -172,7 +172,7 @@
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs flex items-start justify-between">
                     <div>
                         <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">PERLU BELANJA</p>
-                        <p class="text-2xl font-extrabold text-gray-900 mt-1">{{ $perluBelanjaCount ?? $ingredients->where('status', 'perlu_belanja')->count() }}</p>
+                        <p id="count-belanja" class="text-2xl font-extrabold text-gray-900 mt-1">{{ $perluBelanjaCount ?? $ingredients->where('status', 'perlu_belanja')->count() }}</p>
                         <p class="text-[11px] font-semibold text-amber-600 mt-2">Stok menipis</p>
                     </div>
                     <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
@@ -185,7 +185,7 @@
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs flex items-start justify-between">
                     <div>
                         <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">STOK HABIS</p>
-                        <p class="text-2xl font-extrabold text-gray-900 mt-1">{{ $habisCount ?? $ingredients->where('status', 'habis')->count() }}</p>
+                        <p id="count-habis" class="text-2xl font-extrabold text-gray-900 mt-1">{{ $habisCount ?? $ingredients->where('status', 'habis')->count() }}</p>
                         <p class="text-[11px] font-semibold text-[#D21F2B] mt-2">Segera restock</p>
                     </div>
                     <div class="w-8 h-8 rounded-xl bg-red-50 text-[#D21F2B] flex items-center justify-center shrink-0">
@@ -453,6 +453,8 @@
             badge.textContent = status === 'habis'
                 ? 'Habis'
                 : (status === 'perlu_belanja' ? 'Perlu Belanja' : 'Aman');
+
+                recalculateSummaryCards();
         }
 
         // Sinkronkan ulang seluruh badge & input hidden saat halaman dibuka
@@ -484,6 +486,35 @@
 
             form.action = deleteUrlTemplate.replace('__ID__', id);
             form.submit();
+        }
+
+        function recalculateSummaryCards() {
+            const statusInputs = document.querySelectorAll('input[id^="status-"]');
+            let total = 0;
+            let aman = 0;
+            let belanja = 0;
+            let habis = 0;
+
+            statusInputs.forEach(input => {
+                total++;
+                if (input.value === 'aman') {
+                    aman++;
+                } else if (input.value === 'perlu_belanja') {
+                    belanja++;
+                } else {
+                    habis++;
+                }
+            });
+
+            const elTotal = document.getElementById('count-total');
+            const elAman = document.getElementById('count-aman');
+            const elBelanja = document.getElementById('count-belanja');
+            const elHabis = document.getElementById('count-habis');
+
+            if (elTotal) elTotal.textContent = total;
+            if (elAman) elAman.textContent = aman;
+            if (elBelanja) elBelanja.textContent = belanja;
+            if (elHabis) elHabis.textContent = habis;
         }
     </script>
 </body>

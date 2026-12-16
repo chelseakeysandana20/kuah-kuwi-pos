@@ -12,19 +12,49 @@ class StokController extends Controller
     public function index(Request $request)
     {
         $selectedDate = $request->input('date', now()->toDateString());
-        $ingredients  = Ingredient::orderBy('sort_order')->orderBy('id')->get();
-        $logsByDate   = IngredientStockLog::whereDate('recorded_date', $selectedDate)
+        $date = $selectedDate;
+
+        $ingredients = Ingredient::orderBy('name')->get();
+        $logs = IngredientStockLog::where('recorded_date', $selectedDate)
             ->get()
             ->keyBy('ingredient_id');
 
-        return view('dapur.stok', [
-            'ingredients'       => $ingredients,
-            'selectedDate'      => $selectedDate,
-            'logsByDate'        => $logsByDate,
-            'amanCount'         => $ingredients->where('status', 'aman')->count(),
-            'perluBelanjaCount' => $ingredients->where('status', 'perlu_belanja')->count(),
-            'habisCount'        => $ingredients->where('status', 'habis')->count(),
-        ]);
+        $amanCount = 0;
+        $belanjaCount = 0;
+        $habisCount = 0;
+
+        foreach ($ingredients as $ingredient) {
+            $log = $logs->get($ingredient->id);
+            $qtyText = $log ? $log->qty_text : ($ingredient->current_qty ?? '0');
+
+            $resolvedStatus = $this->resolveStatus($qtyText);
+
+            if ($log) {
+                $log->status = $resolvedStatus;
+            }
+            $ingredient->status = $resolvedStatus;
+
+            if ($resolvedStatus === 'aman') {
+                $amanCount++;
+            } elseif ($resolvedStatus === 'perlu_belanja') {
+                $belanjaCount++;
+            } else {
+                $habisCount++;
+            }
+        }
+
+        $totalCount = $ingredients->count();
+
+        return view('dapur.stok', compact(
+            'selectedDate',
+            'date',
+            'ingredients',
+            'logs',
+            'totalCount',
+            'amanCount',
+            'belanjaCount',
+            'habisCount'
+        ));
     }
 
     public function bulkUpdate(Request $request)
