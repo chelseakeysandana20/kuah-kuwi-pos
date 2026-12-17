@@ -47,7 +47,7 @@ class PosController extends Controller
         'total_qris'      => $todayTransactions->filter(fn($t) => strtolower($t->payment_method ?? '') === 'qris')->sum('total_amount'),
     ];
 
-    $habisIngredients = Ingredient::where('stock', '<=', 0)
+    $habisIngredients = Ingredient::whereRaw('LOWER(status) = ?', ['habis'])
         ->orderBy('name', 'asc')
         ->pluck('name');
 
