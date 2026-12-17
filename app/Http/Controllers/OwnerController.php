@@ -337,7 +337,7 @@ class OwnerController extends Controller
         }
 
         if ($paymentFilter !== 'all') {
-            $query->where('payment_method', $paymentFilter);
+            $query->whereRaw('LOWER(payment_method) = ?', [strtolower(trim($paymentFilter))]);
         }
 
         $transactions = $query->get();
@@ -347,8 +347,14 @@ class OwnerController extends Controller
             ->get();
 
         $totalOmzet = $allPaidToday->sum(fn ($t) => $t->total_amount ?? $t->total ?? 0);
-        $totalCash = $allPaidToday->where('payment_method', 'cash')->sum(fn ($t) => $t->total_amount ?? $t->total ?? 0);
-        $totalQris = $allPaidToday->where('payment_method', 'qris')->sum(fn ($t) => $t->total_amount ?? $t->total ?? 0);
+
+        $totalCash = $allPaidToday
+            ->filter(fn ($t) => in_array(strtolower(trim((string) ($t->payment_method ?? ''))), ['cash', 'tunai'], true))
+            ->sum(fn ($t) => $t->total_amount ?? $t->total ?? 0);
+
+        $totalQris = $allPaidToday
+            ->filter(fn ($t) => strtolower(trim((string) ($t->payment_method ?? ''))) === 'qris')
+            ->sum(fn ($t) => $t->total_amount ?? $t->total ?? 0);
 
         return view('owner.riwayat', compact(
             'transactions',
